@@ -75,7 +75,7 @@ const openedPrefs=new Set();const settings6=settings;settings=function(){setting
  group.innerHTML=`<summary>${glyph(icon)}<span>${title.textContent}</span>${glyph('down')}</summary>`;
  title.remove();block.before(group);group.append(block)
  }
- $('#main').insertAdjacentHTML('beforeend','<small class="buildnum">Lift Log · v17</small>');
+ $('#main').insertAdjacentHTML('beforeend','<small class="buildnum">Lift Log · v18</small>');
  };function editTemplate(id){let t=db.templates.find(t=>t.id===id);editing={key:t.anchor+'|'+id,t:structuredClone(t),template:true};editForm()}
 function onboarding(){modal('<h2>Training setup</h2><p>Your goal appears under Body weight in Progress.</p><label>Goal weight (kg)</label><input id="goalWeight" type="number" min="1" value="'+esc(db.goalWeight||75)+'"><label>Training focus</label><select id="focus"><option>Strength and fitness</option><option>Strength</option><option>Running</option></select><button class="primary" onclick="db.goalWeight=+$(\'#goalWeight\').value;db.focus=$(\'#focus\').value;db.onboarded=true;save();closeModal();render()">Save preferences</button>');if(db.focus)$('#focus').value=db.focus}
 render();

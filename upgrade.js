@@ -320,13 +320,66 @@ function axisPlot(a,points,width,height,scatter){
  const low=Math.min(...ys),high=Math.max(...ys),first=Math.min(...xs),last=Math.max(...xs);
  const tall=height>=140,compact=width<150;
  const label=n=>Math.abs(n)>=10000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n):String(numPlot(n));
- function stamp(n){
- if(a.x!=='date')return label(n);
- const d=new Date(n),yr=new Date(first).getFullYear()!==new Date(last).getFullYear();
- if(yr&&compact)return [d.getDate(),d.getMonth()+1,String(d.getFullYear()).slice(-2)].join('/');
- return d.toLocaleDateString('en-NZ',{day:'numeric',month:'short',...(yr?{year:'numeric'}:{})})
- }
  const flat=low===high,single=first===last;
  const mid=numPlot((high+low)/2);
- return `<span class="axisFrame"><span class="yLabels ${flat?'centred':''}">${flat?`<span>${label(low)}</span>`:`<span>${label(high)}</span>${tall&&mid>low&&mid<high?`<span>${label(mid)}</span>`:''}<span>${label(low)}</span>`}</span>${plotSVG(points,width,height,scatter)}<span class="xLabels ${single?'centred':''}"><span>${stamp(first)}</span>${single?'':`<span>${stamp(last)}</span>`}</span></span>`
+ const ticks=a.x==='date'&&!single?`<date-ticks class="xLabels" data-first="${first}" data-last="${last}" data-width="${width}"></date-ticks>`:`<span class="xLabels ${single?'centred':''}"><span>${a.x==='date'?formatDay(day(new Date(first))):label(first)}</span>${single?'':'<span>'+label(last)+'</span>'}</span>`
+ return `<span class="axisFrame"><span class="yLabels ${flat?'centred':''}">${flat?`<span>${label(low)}</span>`:`<span>${label(high)}</span>${tall&&mid>low&&mid<high?`<span>${label(mid)}</span>`:''}<span>${label(low)}</span>`}</span>${plotSVG(points,width,height,scatter)}${ticks}`
+}
+function calendarTicks(first,last){
+ const days=Math.round((last-first)/86400000),start=new Date(first),end=new Date(last);
+ const step=days<=6?1:days<=31?7:days<=92?14:0;
+ const years=days>730;
+ const dates=[first];
+ const cursor=new Date(first);
+ if(step)cursor.setDate(cursor.getDate()+step);
+ else {
+ cursor.setDate(1);
+ if(years){cursor.setMonth(0);cursor.setFullYear(start.getFullYear()+1)}
+ else cursor.setMonth(cursor.getMonth()+1)
+ }
+ while(+cursor<last){
+ dates.push(+cursor);
+ if(step)cursor.setDate(cursor.getDate()+step);
+ else if(years)cursor.setFullYear(cursor.getFullYear()+1);
+ else cursor.setMonth(cursor.getMonth()+1);
+ }
+ dates.push(last);
+ const fmt=new Intl.DateTimeFormat('en-NZ',years?{year:'numeric'}:step?{day:'numeric',month:'short'}:{month:'short'});
+ return dates.map((time,i)=>{
+ const d=new Date(time),edge=i===0||i===dates.length-1;
+ let text=fmt.format(d);
+ if(!years&&!step&&(edge||!d.getMonth())&&start.getFullYear()!==end.getFullYear())text+=' ’'+String(d.getFullYear()).slice(-2);
+ if(step===1&&i!==dates.length-1&&(d.getMonth()===end.getMonth()||!edge)&&d.getDate()!==1)text=String(d.getDate());
+ return {time,text}
+ }).filter((t,i,a)=>!i||i===a.length-1||t.text!==a.at(-1).text)
+}
+if(typeof customElements!=='undefined'&&!customElements.get('date-ticks')){
+ customElements.define('date-ticks',class extends HTMLElement{
+ connectedCallback(){
+ this.observer=new ResizeObserver(()=>this.draw());
+ this.observer.observe(this)
+ }
+ disconnectedCallback(){this.observer.disconnect()}
+ draw(){
+ const width=this.clientWidth;if(!width)return;
+ const first=+this.dataset.first,last=+this.dataset.last,pad=5*width/Number(this.dataset.width);
+ const ticks=calendarTicks(first,last);
+ const nodes=ticks.map(t=>{const el=document.createElement('span');el.textContent=t.text;return el});
+ this.replaceChildren(...nodes);
+ const positions=nodes.map((el,i)=>{
+ const w=el.offsetWidth,centre=pad+(width-2*pad)*(ticks[i].time-first)/(last-first);
+ const x=Math.max(0,Math.min(width-w,centre-w/2));
+ return {x,end:x+w}
+ });
+ const end=positions.at(-1).x;
+ const gap=width<155?5:8;
+ let occupied=-gap;
+ nodes.forEach((el,i)=>{
+ const r=positions[i];
+ if(i===nodes.length-1||(r.end+gap<=end&&r.x>=occupied+gap)){
+ el.style.left=r.x+'px';occupied=r.end
+ }else el.remove()
+ })
+ }
+ })
 }

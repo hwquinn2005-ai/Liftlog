@@ -404,3 +404,7 @@ dialog .axisFrame{height:182px;margin-block:12px}
 .buildnum{order:99;align-self:center;padding:18px}
 .strip button,.mast button,.upcoming button{transition:none!important;scale:1!important;opacity:1!important}
 @media(max-width:360px){:is(.sz-q,.sz-v) .graphcard b{font-size:12px;letter-spacing:-.25px}}
+.axisFrame date-ticks.xLabels{display:block;position:relative;grid-column:2;min-width:0}
+date-ticks span{position:absolute;top:0;white-space:nowrap}
+:is(.sz-q,.sz-v) .axisFrame date-ticks.xLabels{grid-column:1/-1}
+@media(max-width:360px){:is(.sz-q,.sz-v) .graphcard small{font-size:11px}}
