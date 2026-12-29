@@ -41,8 +41,8 @@ cardioFinish=function(){
  if(!Number.isFinite(+c[k])||+c[k]<0||+c[k]>20){alert('Incline and speed must be between 0 and 20.');return}c[k]=+c[k]}
  c.ended??=Date.now();db.cardioDrafts[cardioKey]=c;oldCF();sessionForm=null
 };
-const oldSettings=settings;settings=function(){oldSettings();$('#main').insertAdjacentHTML('afterbegin',`<section><h3>Cardio progression</h3>${['running','walking'].map(k=>`<label>${k==='running'?'Running':'Outdoor walking'}</label><select onchange="(db.cardioMode??={})['${k}']=this.value;save()"><option value="auto" ${(db.cardioMode?.[k]||'auto')==='auto'?'selected':''}>Automatic</option><option value="manual" ${db.cardioMode?.[k]==='manual'?'selected':''}>Manual / recovery</option></select>`).join('')}<small>Two comfortable completed sessions qualify. Incline and speed are set manually.</small></section>`)};
-const oldProgress=progress;progress=function(){oldProgress();let logs=db.cardioLogs.filter(c=>c.date>=shift(today(),-range+1)&&c.date<=today()).sort((a,b)=>a.date.localeCompare(b.date));let runs=logs.filter(c=>c.interval&&Number.isInteger(c.level));let pace=logs.filter(c=>c.km>0).map(c=>({d:c.date,v:c.minutes/c.km}));$('#main').insertAdjacentHTML('beforeend',`<section><h3>Running interval progression</h3>${chart(runs.map(c=>({d:c.date,v:Training.levels[c.level]?.[0]||0})),'sec jog')}</section><section><h3>Cardio pace</h3>${chart(pace,'min/km')}</section>`)};
+const oldSettings=settings;settings=function(){oldSettings();$('#main').insertAdjacentHTML('afterbegin',`<section><h3>Cardio progression</h3>${['running','walking'].map(k=>`<label>${k==='running'?'Running':'Outdoor walking'}</label><select onchange="(db.cardioMode??={})['${k}']=this.value;save()"><option value="auto" ${(db.cardioMode?.[k]||'auto')==='auto'?'selected':''}>Automatic</option><option value="manual" ${db.cardioMode?.[k]==='manual'?'selected':''}>Manual / recovery</option></select>`).join('')}<small>To progress, complete two sessions as planned with effort 1–5, normal recovery and no pain. Set treadmill speed and incline manually.</small></section>`)};
+const oldProgress=progress;progress=function(){oldProgress();let logs=db.cardioLogs.filter(c=>c.date>=shift(today(),-range+1)&&c.date<=today()).sort((a,b)=>a.date.localeCompare(b.date));let runs=logs.filter(c=>c.interval&&Number.isInteger(c.level));let pace=logs.filter(c=>c.km>0).map(c=>({d:c.date,v:c.minutes/c.km}));$('#main').insertAdjacentHTML('beforeend',`<section data-panel="1"><h3>Running interval progression</h3>${chart(runs.map(c=>({d:c.date,v:Training.levels[c.level]?.[0]||0})),'sec jog')}</section><section data-panel="1"><h3>Cardio pace</h3>${chart(pace,'min/km')}</section>`)};
 const oldRender5=render;
 render=function(){
  oldRender5();
@@ -52,7 +52,7 @@ render=function(){
   if(planned.has(draft.key))continue;
   const card=document.createElement('section');
   card.className='resume-card row';
-  card.innerHTML=`<div><small>In progress · ${esc(draft.date)}</small><h3>${esc(draft.name)}</h3></div><button class="primary">Resume</button>`;
+  card.innerHTML=`<div><small>In progress · ${date(draft.date).toLocaleDateString('en-NZ',{weekday:'short',day:'numeric',month:'short'})}</small><h3>${esc(draft.name)}</h3></div><button class="primary">Resume</button>`;
   card.querySelector('button').onclick=()=>{active=draft.key;nav('Workout')};
   $('#main .upcoming').before(card)
  }
