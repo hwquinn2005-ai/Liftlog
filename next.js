@@ -3,8 +3,44 @@ function cardioGroup(p){return p.interval?'running':p.name.toLowerCase().include
 function cardioHistory(p,d){return db.cardioLogs.filter(l=>l.date<d&&cardioGroup(l)===cardioGroup(p)).sort((a,b)=>b.date.localeCompare(a.date)||(+b.ended||0)-(+a.ended||0))}
 function adaptive(p,d){if(cardioGroup(p)==='incline')return p;let h=cardioHistory(p,d),mode=db.cardioMode?.[cardioGroup(p)]||'auto';if(p.interval){let level=h[0]?.level??0;let result=Training.running(h,level);let next=mode==='auto'?result.next:level;return {...p,level:next,minutes:Training.duration(next),suggested:result.next,streak:result.count}}let target=h[0]?.target??p.minutes;return {...p,minutes:mode==='auto'&&cardioGroup(p)==='walking'?Training.walking(h,target,60):p.minutes};}
 const originalCardioFor=cardioFor;cardioFor=function(d){return originalCardioFor(d).map(x=>({...x,p:db.cardioOverrides[x.key]?x.p:adaptive(x.p,d)}))};
-cardioOpen=function(key){cardioKey=key;let p=cardioFor(key.split('|')[0]).find(x=>x.key===key)?.p;if(!p)return;let c=db.cardioDrafts[key]??=structuredClone(db.cardioLogs.find(x=>x.key===key)||{name:p.name,minutes:p.minutes,target:p.minutes,km:'',notes:'',interval:!!p.interval,level:p.level??0,started:0,elapsed:0,rpe:0,complete:false,pain:false,recovery:'normal'});delete c.started;delete c.elapsed;save();let levels=Training.levels;modal(`<div class="eyebrow">Activity</div><h2>${esc(c.name)}</h2>${c.interval?`<label>Interval level</label><select onchange="cardioField('level',+this.value);cardioField('minutes',Training.duration(+this.value));cardioOpen(cardioKey)">${levels.map(([j,w,r],i)=>`<option value="${i}" ${i===c.level?'selected':''}>Level ${i+1} · ${j}s jog / ${w}s walk × ${r}</option>`).join('')}</select><p>5 min warm-up and 5 min cool-down included.</p><p class="muted">${p.streak||0} qualifying sessions · 2 needed to progress</p>`:''}<label>Actual minutes</label><input id="cmin" inputmode="decimal" type="number" min="0.1" step="0.1" value="${c.minutes}" oninput="cardioField('minutes',this.value)"><label>Distance (km)</label><input type="number" min="0" id="distance" inputmode="decimal" step="0.01" value="${esc(c.km)}" oninput="cardioField('km',this.value)"><label>Effort (1 easy, 10 maximum)</label><select onchange="cardioField('rpe',+this.value)">${Array.from({length:11},(_,i)=>`<option value="${i}" ${i===c.rpe?'selected':''}>${i||'Not rated'}</option>`).join('')}</select><label><input type="checkbox" ${c.complete?'checked':''} onchange="cardioField('complete',this.checked)"> Completed planned session</label><label><input type="checkbox" ${c.pain?'checked':''} onchange="cardioField('pain',this.checked)"> Pain or unusual symptoms</label><label>Recovery</label><select onchange="cardioField('recovery',this.value)">${['normal','poor'].map(v=>`<option ${c.recovery===v?'selected':''}>${v}</option>`).join('')}</select><label>Notes</label><textarea oninput="cardioField('notes',this.value)">${esc(c.notes)}</textarea><button class="primary" onclick="cardioFinish()">Save activity</button> <button onclick="closeModal()">Close</button>`)};
-const oldCF=cardioFinish;cardioFinish=function(){let c=db.cardioDrafts[cardioKey];if(!c)return;if(!Number.isFinite(+c.minutes)||+c.minutes<=0||!Number.isFinite(+c.km)||+c.km<0){alert('Enter valid activity values.');return}c.ended=Date.now();oldCF()};
+
+function activityNumber(label,key,value,step='0.1'){
+ return `<label>${label}<input id="${key==='minutes'?'cmin':key}" inputmode="decimal" type="number" min="0" step="${step}" value="${esc(value)}" oninput="cardioField('${key}',this.value)"></label>`
+}
+cardioOpen=function(key){
+ cardioKey=key;
+ let p=cardioFor(key.split('|')[0]).find(x=>x.key===key)?.p||db.cardioLogs.find(x=>x.key===key);
+ if(!p)return;
+ const old=db.cardioLogs.find(x=>x.key===key);
+ const c=sessionForm=structuredClone(db.cardioDrafts[key]||old||{name:p.name,minutes:p.minutes,target:p.minutes,km:'',notes:'',interval:!!p.interval,level:p.level??0,rpe:0,complete:false,pain:false,recovery:'normal'});
+ delete c.started;delete c.elapsed;
+ const incline=cardioGroup(c)==='incline';
+ if(incline){const last=cardioHistory(c,key.split('|')[0])[0];c.grade??=last?.grade??3;c.speed??=last?.speed??4.5}
+ modal(`<h2>${esc(c.name)}</h2>
+ ${c.interval?`<label>Interval level<select onchange="cardioField('level',+this.value);cardioField('minutes',Training.duration(+this.value));cardioField('target',sessionForm.minutes);cardioOpen(cardioKey)">
+ ${Training.levels.map(([j,w,r],i)=>`<option value="${i}" ${i===c.level?'selected':''}>${i+1} · ${r} × ${j}s run${w?' / '+w+'s walk':''}</option>`).join('')}</select></label><small>Includes 5 minutes each for warm-up and cool-down.</small>`:''}
+ <div class="pair">${activityNumber('Minutes','minutes',c.minutes)}${activityNumber('Distance (km)','km',c.km,'0.01')}</div>
+ ${incline?`<div class="pair">${activityNumber('Incline (%)','grade',c.grade,'0.5')}${activityNumber('Speed (km/h)','speed',c.speed)}</div>`:''}
+ <div class="effort">Effort <small>1 easy · 10 maximum</small></div>
+ <div class="rating">${Array.from({length:10},(_,i)=>`<button aria-pressed="${c.rpe===i+1}" onclick="rateEffort(this,${i+1})">${i+1}</button>`).join('')}</div>
+ <label><input type="checkbox" ${c.complete?'checked':''} onchange="cardioField('complete',this.checked)">Completed as planned</label>
+ <label><input type="checkbox" ${c.pain?'checked':''} onchange="cardioField('pain',this.checked)">Pain or unusual symptoms</label>
+ <label><input type="checkbox" ${c.recovery==='poor'?'checked':''} onchange="cardioField('recovery',this.checked?'poor':'normal')">Poor recovery</label>
+ <details ${c.notes?'open':''}><summary>Notes</summary><textarea aria-label="Notes" oninput="cardioField('notes',this.value)">${esc(c.notes)}</textarea></details>
+ <div class="row savebar"><button class="primary" onclick="cardioFinish()">${old?'Update log':'Save activity'}</button><button onclick="closeModal()">Close</button></div>`)
+};
+function rateEffort(button,n){
+ cardioField('rpe',sessionForm.rpe===n?0:n);
+ for(const b of button.parentElement.children)b.setAttribute('aria-pressed',+b.textContent===sessionForm.rpe)
+}
+const oldCF=cardioFinish;
+cardioFinish=function(){
+ const c=sessionForm;if(!c)return;
+ if(!(Number.isFinite(+c.minutes)&&+c.minutes>0&&Number.isFinite(+c.km)&&+c.km>=0)){alert('Enter a positive duration and a valid distance.');return}
+ if(cardioGroup(c)==='incline')for(const k of ['speed','grade']){
+ if(!Number.isFinite(+c[k])||+c[k]<0||+c[k]>20){alert('Incline and speed must be between 0 and 20.');return}c[k]=+c[k]}
+ c.ended??=Date.now();db.cardioDrafts[cardioKey]=c;oldCF();sessionForm=null
+};
 const oldSettings=settings;settings=function(){oldSettings();$('#main').insertAdjacentHTML('afterbegin',`<section><h3>Cardio progression</h3>${['running','walking'].map(k=>`<label>${k==='running'?'Running':'Outdoor walking'}</label><select onchange="(db.cardioMode??={})['${k}']=this.value;save()"><option value="auto" ${(db.cardioMode?.[k]||'auto')==='auto'?'selected':''}>Automatic</option><option value="manual" ${db.cardioMode?.[k]==='manual'?'selected':''}>Manual / recovery</option></select>`).join('')}<small>Two comfortable completed sessions qualify. Incline and speed are set manually.</small></section>`)};
 const oldProgress=progress;progress=function(){oldProgress();let logs=db.cardioLogs.filter(c=>c.date>=shift(today(),-range+1)&&c.date<=today()).sort((a,b)=>a.date.localeCompare(b.date));let runs=logs.filter(c=>c.interval&&Number.isInteger(c.level));let pace=logs.filter(c=>c.km>0).map(c=>({d:c.date,v:c.minutes/c.km}));$('#main').insertAdjacentHTML('beforeend',`<section><h3>Running interval progression</h3>${chart(runs.map(c=>({d:c.date,v:Training.levels[c.level]?.[0]||0})),'sec jog')}</section><section><h3>Cardio pace</h3>${chart(pace,'min/km')}</section>`)};
 const oldRender5=render;
@@ -20,4 +56,4 @@ render=function(){
   card.querySelector('button').onclick=()=>{active=draft.key;nav('Workout')};
   $('#main .upcoming').before(card)
  }
-};render();
+};
