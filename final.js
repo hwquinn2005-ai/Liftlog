@@ -120,11 +120,11 @@ render();
  function clearTarget(){
  document.querySelectorAll('.target,.beforeDrop,.afterDrop').forEach(el=>el.classList.remove('target','beforeDrop','afterDrop'))
  }
- function dragFrame(){
+ function dragFrame(release=false){
  if(!p||p.mode!=='move')return;
  const y=p.y,x=p.x;
  const speed=y<105?-Math.min(14,(105-y)/4):y>innerHeight-72?Math.min(14,(y-innerHeight+72)/4):0;
- if(speed)window.scrollBy(0,speed);
+ if(release!==true&&speed)window.scrollBy(0,speed);
  p.ghost.style.transform=`translate3d(${x-p.x0}px,${y-p.y0}px,0) scale(1.025)`;
  const el=document.elementFromPoint(x,y),part=el?.closest('.boardedit'),slot=el?.closest('.slot');
  clearTarget();p.dest=null;
@@ -136,7 +136,7 @@ render();
  slot.classList.add(after?'afterDrop':'beforeDrop')
  }else part.classList.add('target')
  }
- raf=requestAnimationFrame(dragFrame)
+ if(release!==true)raf=requestAnimationFrame(dragFrame)
  }
  function startMove(){
  const r=at(p.slot);p.mode='move';p.ghost=p.slot.cloneNode(true);
@@ -219,6 +219,11 @@ render();
  document.addEventListener('pointermove',track,true);
  function end(e,cancel=false){
  if(!p||p.id!==e.pointerId)return;
+ if(!cancel&&p.moved){
+ if(e.clientX!==p.x||e.clientY!==p.y)track(e);
+ if(!p)return;
+ if(p.mode==='move')dragFrame(true)
+ }
  const s=p;p=null;clearTimeout(s.timer);cancelAnimationFrame(raf);
  const dx=s.x-s.x0,dy=s.y-s.y0;
  if(s.moved||s.mode==='resize')halt();
