@@ -1,0 +1,2 @@
+Lift Log 5.0 preview
+Host this folder over HTTPS, open in Safari, Add to Home Screen. Export a backup before upgrading. Same origin retains legacy localStorage. IndexedDB is an additional write-through snapshot, not the authoritative store. No cloud or Garmin. Running and outdoor walking progression require two qualifying sessions; incline remains manual. Cardio timers use elapsed timestamps; background alerts and GPS are not implemented. Run node test.cjs for pure training-rule tests. Browser/device testing still required.
