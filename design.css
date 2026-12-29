@@ -96,7 +96,6 @@ dialog button{margin-top:8px}dialog>.primary{min-width:55%}
 .lift-toast:not([hidden]){position:fixed;bottom:calc(85px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:8px;background:var(--ink);color:var(--paper);pointer-events:none;white-space:nowrap;z-index:7}
 .lift-toast span{margin-right:8px}
 body[data-storage=error] main:before{content:"Storage unavailable. Export a backup in Settings.";color:var(--danger)}
-@media(prefers-reduced-motion:no-preference){dialog[open]{animation:sheet 165ms cubic-bezier(.2,.75,.3,1)}@keyframes sheet{from{transform:translateY(12px);opacity:.4}to{transform:none;opacity:1}}dialog::backdrop{animation:show 120ms ease-out}@keyframes show{from{opacity:0}to{opacity:1}}}
 @media(max-width:380px){main,dialog{padding-inline:15px}button{font-size:14px;padding-inline:10px}.sets{gap:3px;grid-template-columns:24px 1fr 1fr 1fr 36px}.sets small{font-size:12px}.metricgrid small{font-size:12px}}
 @media(min-width:700px){dialog{margin:auto;border-radius:14px}}
 .mast{gap:2px}.mast .resetday{width:auto;color:var(--accent);font-size:14px;padding-inline:6px}
@@ -188,7 +187,6 @@ dialog input,dialog textarea{scroll-margin-block:72px 98px}
 dialog label input{margin-top:4px}
 dialog label input[type=checkbox]{margin:0}
 dialog[open]{animation:none}
-@media(prefers-reduced-motion:no-preference){dialog[open]{animation:rise 155ms cubic-bezier(.2,.75,.3,1)}@keyframes rise{from{transform:translateY(12px)}to{transform:none}}}
 input[type=number]{appearance:textfield}
 input[type=number]::-webkit-inner-spin-button{appearance:none}
 
@@ -308,7 +306,6 @@ body[data-screen=Settings] main{display:flex;flex-direction:column}
 dialog{background:var(--surface)}
 .savebar,.editsave{background:var(--surface)}
 @media(max-width:390px){.tile{padding:12px 11px}.tile>span{font-size:13px}.weekpanel{padding-inline:14px}.exercise{padding:12px}.cover h3{font-size:22px}.metricgrid small{font-size:10px}.metric{font-size:19px}.events>span{font-size:14px}.events small{font-size:12px}nav button{font-size:10px}.weekintro>div>strong{font-size:26px}.weekmarks button span{width:26px;height:26px}}
-@media(prefers-reduced-motion:no-preference){button{transition:opacity 90ms ease-out}.pref summary .glyph:last-child{transition:transform 130ms ease-out}}
 
 .cover{margin-inline:-16px;padding:16px 16px 9px;overflow:hidden}
 .cover .terrain{right:0;width:40%;max-height:100%;object-fit:contain;object-position:right top;mask-image:linear-gradient(90deg,transparent,#000 48%)}
@@ -382,16 +379,6 @@ body:has(.boardbar) nav{display:none}
 dialog{overscroll-behavior:contain}
 dialog h2:first-of-type{touch-action:none;cursor:grab}
 dialog[open]{animation:none}
-@media(prefers-reduced-motion:no-preference){
-button:not(.grab){transition:opacity .12s,scale .21s cubic-bezier(.18,.86,.32,1.25),background-color .15s}
-button:not(.grab):active{scale:.966}
-nav.tracking .hovered svg{scale:1.13}
-nav svg{transition:scale .17s ease-out}
-dialog[open]::backdrop{animation:shade .2s ease-out}
-@keyframes shade{from{opacity:0}}
-.pref[open]>:not(summary){animation:unfold .21s ease-out}
-@keyframes unfold{from{opacity:.35;translate:0 -4px}}
-}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 nav{isolation:isolate}
 .boardedit .sample,.boardedit .sample *{pointer-events:none!important}
