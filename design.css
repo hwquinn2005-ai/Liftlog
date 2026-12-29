@@ -191,3 +191,122 @@ dialog[open]{animation:none}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:rise 155ms cubic-bezier(.2,.75,.3,1)}@keyframes rise{from{transform:translateY(12px)}to{transform:none}}}
 input[type=number]{appearance:textfield}
 input[type=number]::-webkit-inner-spin-button{appearance:none}
+
+.glyph{width:21px;height:21px;display:inline-block;vertical-align:middle;flex:none}
+:root{--surface:#fff;--paper:#f5f7f5;--soft:#e6ece9;--line:#dce4df}
+:root[data-theme=dark]{--surface:#1b2421;--paper:#0c1210;--soft:#26322e;--line:#2b3732}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--surface:#1b2421;--paper:#0c1210;--soft:#26322e;--line:#2b3732}}
+body{letter-spacing:-.18px}
+nav{background:var(--surface);padding-inline:2px}
+nav button{font-size:11px;letter-spacing:-.18px;padding-top:11px;gap:4px}
+nav .active:before{display:none}
+nav .active svg{stroke-width:2.3}
+nav button:after{content:'';position:absolute;top:6px;width:49px;height:32px;background:transparent;border-radius:16px;z-index:-1}
+nav .active:after{background:var(--tint)}
+nav svg{margin-bottom:3px}
+.dashhead,.weeknav,.weekintro,.wide,.record,.tile>span,.weekmarks,.pref summary,.kind{display:flex;align-items:center}
+.dashhead,.weeknav,.weekintro,.weekmarks{justify-content:space-between}
+.dashhead h2{margin:0}
+.dashhead button,.weeknav button{background:none;width:44px;padding:0}
+.dashhead button{background:var(--soft);border-radius:50%}
+.weeknav{margin:8px -10px 4px}
+.weeknav button:nth-child(2){width:auto;font-size:16px;font-weight:620}
+.weeknav button:disabled{opacity:.25}
+.weekpanel,.session{background:#123f35;color:#f6fff9;border-radius:21px;overflow:hidden;position:relative}
+.weekpanel{padding:17px 20px 13px;background:linear-gradient(112deg,#10392f,#195645)}
+.weekintro>div:first-child{display:grid;gap:2px}
+.weekintro>div>strong{font-size:31px;letter-spacing:-1.1px;font-weight:680}
+.weekpanel small,.weekintro span{color:#c1e4d6;font-size:14px}
+.weekintro>div:first-child small{font-weight:650;color:#91efbf}
+.ring{position:relative;width:88px;height:88px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.ring svg{position:absolute;width:100%;height:100%;inset:0;transform:rotate(-90deg);fill:none;stroke:#ffffff24;stroke-width:7}
+.ring circle+circle{stroke:#91efbf;stroke-linecap:round}
+.weekintro .ring strong{font-size:22px;line-height:1.15}
+.ring small{font-size:11px}
+.weekmarks{border-top:1px solid #ffffff28;margin:14px -3px 0;padding-top:10px}
+.weekmarks button{display:grid;justify-items:center;gap:5px;flex:1;padding:0;background:none;color:white}
+.weekmarks button small{font-size:11px;font-weight:600}
+.weekmarks button span{font-size:13px;display:grid;place-items:center;height:29px;width:29px;border-radius:50%}
+.weekmarks button.now span{box-shadow:0 0 0 1.5px #fff}
+.weekmarks button.full span{background:#91efbf;color:#0a3e2e}
+.weekmarks button.partial span{background:#326b57}
+.weekmarks button.now.full span{border:2px solid #154637}
+.weekmarks .glyph{width:16px;stroke-width:3}
+body[data-screen=Dashboard] main>h3,.upcoming h3{margin:22px 0 10px;font-size:19px}
+.wide,.record,.tile,.metricgrid,.pref{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.wide,.record{width:100%;text-align:left;gap:13px;padding:13px 15px;font-size:17px;font-weight:620;letter-spacing:-.25px}
+.wide>span:not(.badge),.record>span:not(.badge){flex:1;overflow-wrap:anywhere}
+.wide small,.record small{display:block;font-size:13px;font-weight:450;letter-spacing:0;margin-top:2px}
+.nextup small:first-child{font-weight:600;color:var(--accent);margin:0 0 1px}
+.wide>.glyph,.record>.glyph,.upcoming button>.glyph{color:var(--quiet);width:17px}
+.badge{display:grid;place-items:center;width:44px;height:44px;background:var(--tint);color:var(--accent);border-radius:50%;flex:none}
+.badge svg{width:25px;height:25px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{text-align:left;display:grid;gap:5px;padding:14px 15px}
+.tile>span{font-size:14px;gap:7px}
+.tile .glyph{color:var(--accent);width:18px}
+.tile strong{font-size:27px;letter-spacing:-.8px;font-weight:660;overflow-wrap:anywhere}
+.tile small{font-size:12px;font-weight:450}
+.tile strong small{font-size:15px}
+.weightline{margin-top:12px;font-size:15px}
+.weightline b{color:var(--accent)}
+.mast .glyph{width:19px}
+.jump .glyph{margin-left:4px}
+.strip button{padding-block:7px;gap:1px}
+.marks{height:13px;display:flex;gap:3px;align-items:center}
+.marks i{width:4px;height:4px;background:currentColor;border-radius:100%;opacity:.5}
+.marks i.done{opacity:1}
+.marks .glyph{width:14px;height:14px;stroke-width:3}
+.daytitle{margin-top:14px}
+.add .glyph{margin-right:3px;width:18px;vertical-align:-4px}
+.session,.session+.session,.daytitle+.session{padding:0 16px 15px;border:0;margin-bottom:13px}
+.cover{position:relative;isolation:isolate;padding:16px 0 5px}
+.terrain{position:absolute;right:-17px;top:0;width:48%;height:auto;mask-image:linear-gradient(90deg,transparent,#000 42%);z-index:-1;max-width:180px}
+.cover:after,.rest:after{content:'';position:absolute;inset:0 -17px -15px;background:linear-gradient(0deg,#123f35 6%,transparent 58%);pointer-events:none;z-index:-1}
+.kind{gap:6px;color:#9eedc9;line-height:24px;font-size:14px}
+.kind .glyph{width:18px}
+.cover h3{max-width:74%;text-wrap:balance;font-size:24px;text-shadow:0 1px 5px #10382e80}
+.cover .detail,.session .muted,.session small{color:#d0ece1;font-size:14px}
+.session summary,.session .plain{color:#b6f5d6}
+.session .actions{margin-top:11px}
+.session .actions button{background:#ffffff1f;color:white;min-height:46px}
+.session .actions button.primary{background:#98edc5;color:#0e392d}
+.session.logged .actions button.primary{background:#ffffff17;border:1px solid #ffffff2b;color:#e9fff5}
+.session li{border-color:#ffffff2a}
+.session.rest{padding:25px 17px 36px;isolation:isolate}
+.session.rest h3{margin-bottom:6px}
+.upcoming{margin-top:0}
+.upcoming button{grid-template-columns:43px 1fr 16px;gap:11px;padding:12px 0}
+.upcoming .dateleaf{display:grid;text-align:center;font-size:18px;font-weight:650;background:var(--soft);padding:5px 0;border-radius:11px;line-height:1.25}
+.upcoming .dateleaf small{font-size:11px;font-weight:500}
+.events{display:grid;gap:5px}
+.events>span{display:flex;align-items:center;gap:8px;line-height:1.3;font-size:15px}
+.events .glyph{color:var(--accent);width:18px}
+.events small{margin-left:auto;white-space:nowrap}
+.timeline h3{font-size:14px;color:var(--quiet);margin:22px 0 9px;letter-spacing:0;font-weight:570}
+.record{margin-bottom:8px}
+body[data-screen=Settings] main{display:flex;flex-direction:column}
+.pref{margin:0 0 10px}
+.pref summary{list-style:none;gap:13px;color:var(--ink);font-size:17px;min-height:62px;padding:12px 17px}
+.pref summary::-webkit-details-marker{display:none}
+.pref summary span{flex:1}
+.pref summary .glyph:first-child{color:var(--accent)}
+.pref summary .glyph:last-child{width:18px;color:var(--quiet)}
+.pref[open] summary .glyph:last-child{transform:rotate(180deg)}
+.pref section{padding:12px 16px 18px}
+.metricgrid{padding:11px 6px;margin-bottom:18px;text-align:center}
+.metricgrid section{padding:0}
+.metricgrid small{font-size:11px;margin:0}
+.metric{font-size:22px}
+.period{background:var(--tint);color:var(--accent)}
+.chart-readout{color:var(--ink);font-weight:600;margin-bottom:0}
+.exercise{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.exercise .sets{grid-template-columns:24px 1.2fr 1fr 1fr 44px}
+.exercise .sets small{font-size:12px}
+.exercise h3{font-size:19px}
+.work-summary{box-shadow:0 4px 10px var(--paper)}
+dialog{background:var(--surface)}
+.savebar,.editsave{background:var(--surface)}
+@media(max-width:390px){.tile{padding:12px 11px}.tile>span{font-size:13px}.weekpanel{padding-inline:14px}.exercise{padding:12px}.cover h3{font-size:22px}.metricgrid small{font-size:10px}.metric{font-size:19px}.events>span{font-size:14px}.events small{font-size:12px}nav button{font-size:10px}.weekintro>div>strong{font-size:26px}.weekmarks button span{width:26px;height:26px}}
+@media(prefers-reduced-motion:no-preference){button{transition:opacity 90ms ease-out}.pref summary .glyph:last-child{transition:transform 130ms ease-out}}
+

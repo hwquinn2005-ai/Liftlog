@@ -5,7 +5,7 @@ const ex=(name,sets=3,min=6,max=10,inc=2.5,group='',pair='')=>({id:name.toLowerC
 const arms=()=>[ex('Cable bicep curl',3,6,10,2.5,'Biceps','A'),ex('Cable tricep pushdown',3,6,10,2.5,'Triceps','A')];
 const lateral=()=>[ex('Seated dumbbell lateral raise',3,8,10,1,'Shoulders'),ex('Standing dumbbell lateral raise',3,8,10,1,'Shoulders')];
 const seed=()=>({version:1,templates:[{id:'upper-a',name:'Upper body A',weekday:1,repeat:true,anchor:'2027-01-11',exercises:[ex('Flat dumbbell bench press',3,6,8,2,'Chest'),ex('Lat pulldown',4,6,10,5,'Back'),ex('Cable chest fly',3,8,10,2.5,'Chest'),...lateral(),...arms()]},{id:'lower',name:'Lower body',weekday:3,repeat:true,anchor:'2027-01-06',exercises:[ex('Leg press',3,6,10,5,'Quads'),ex('Seated hamstring curl',3,8,10,5,'Hamstrings'),ex('Leg extension',3,8,10,5,'Quads'),ex('Hip thrust machine',3,6,10,5,'Glutes'),ex('Standing calf raise',3,8,10,5,'Calves')]},{id:'upper-b',name:'Upper body B',weekday:5,repeat:true,anchor:'2027-01-08',exercises:[ex('Barbell row',3,6,10,2.5,'Back'),ex('Incline dumbbell bench press',3,6,10,2,'Chest'),ex('Assisted pull-ups',3,6,10,2.5,'Back'),ex('Cable chest fly',3,8,10,2.5,'Chest'),...lateral(),ex('Rear delt fly',2,8,10,2.5,'Shoulders'),...arms()]}],overrides:{},sessions:[],drafts:{},next:{},body:[]});
-let db;try{db=JSON.parse(localStorage.getItem('liftlog-v1'))||seed()}catch{db=seed()} let tab='Schedule', selected=today(), week=shift(today(),-((date(today()).getDay()+6)%7)), active=null, timerEnd=0, progressId='';
+let db;try{db=JSON.parse(localStorage.getItem('liftlog-v1'))||seed()}catch{db=seed()} let tab='Dashboard', selected=today(), week=shift(today(),-((date(today()).getDay()+6)%7)), active=null, timerEnd=0, progressId='';
 function save(){try{localStorage.setItem('liftlog-v1',JSON.stringify(db))}catch(e){alert('Storage failed. Export a backup before leaving.')}}
 function hist(id){return db.sessions.filter(s=>s.key!==active&&s.date<=(active?.split("|")[0]||today())).flatMap(s=>s.exercises.filter(e=>e.id===id).map(e=>({...e,date:s.date,ended:s.ended}))).sort((a,b)=>b.date.localeCompare(a.date)||b.ended-a.ended)}
 function work(e){return e.logs.filter(l=>!l.warm&&l.done)}
@@ -13,10 +13,12 @@ function qualifies(e,w){let a=work(e);return a.length>=e.sets&&a.every(l=>+l.w==
 function advice(e){let h=hist(e.id);if(!h.length)return {w:e.start||0,msg:'Set your starting weight'};h=h.filter(x=>work(x).length);if(!h.length)return {w:e.start||0,msg:"Set your starting weight"};let a=work(h[0]);if(!a.length)return {w:e.start||0,msg:'No completed sets'};let w=+a[0].w, streak=0, bad=0;for(let x of h){if(x.max!==e.max||x.sets!==e.sets||!qualifies(x,w))break;streak++}for(let x of h){let l=work(x);if(x.min!==e.min||l.length<e.sets||!l.every(y=>+y.w===w)||!l.some(y=>+y.r<e.min))break;bad++}let assist=e.name.toLowerCase().includes('assisted');let target=Math.max(0,w+(assist?-1:1)*e.inc);return {w:db.next[e.id]??w,previous:w,streak,ready:streak>=e.threshold&&target!==w, target,bad:bad>=2,msg:db.next[e.id]!=null?'Manual next weight set':streak>=e.threshold&&target!==w?'Ready to progress':bad>=2?'Consider reducing difficulty':`${streak}/${e.threshold} qualifying sessions`}}
 function occurrences(d){return db.templates.filter(t=>d>=t.anchor&&(t.repeat?date(d).getDay()===t.weekday:d===t.anchor)).map(t=>({key:d+'|'+t.id,t})).filter(x=>db.overrides[x.key]!==null).map(x=>({...x,t:db.overrides[x.key]||x.t})).concat(Object.entries(db.overrides).filter(([k,v])=>k.startsWith(d+'|')&&v&&!db.templates.some(t=>k===d+'|'+t.id&&d>=t.anchor&&(t.repeat?date(d).getDay()===t.weekday:d===t.anchor))).map(([key,t])=>({key,t})))}
 function nav(t){
+ if(t==='Dashboard'&&tab==='Dashboard')weekOffset=0;
+ if(t!=='Progress')reportWeek=null;
  if(tab==='Workout'&&active) workoutPositions.set(active,window.scrollY||0);
  if(t==='Workout'&&active!==restKey)timerEnd=0;
  if(t!=='Workout')active=null;
- if(t==='Schedule'&&tab==='Schedule')selected=today();
+ if(t==='Schedule'&&tab!=='Workout')selected=today();
  if(t==='Workout'&&db.drafts[active])selected=db.drafts[active].date;
  tab=t;render();window.scrollTo(0,t==="Workout"?workoutPositions.get(active)||0:0)
 }function render(){ $('#nav').innerHTML=['Schedule','Progress','History','Settings'].map(t=>`<button class="${tab===t?'active':''}" onclick="nav('${t}')">${t}</button>`).join('');({Schedule:schedule,Workout:workout,Progress:progress,History:historyView,Settings:settings}[tab])()}
@@ -34,7 +36,7 @@ function finish(){let s=db.drafts[active];if(!s)return;if(!s.exercises.some(e=>w
 function substitute(i){let name=prompt('Replacement exercise name');if(!name?.trim())return;let old=db.drafts[active].exercises[i];if(old.logs.some(l=>l.done)&&!confirm('Replace this exercise and its logged sets?'))return;let e=ex(name.trim(),old.sets,old.min,old.max,old.inc,old.group,old.pair);let a=advice(e);db.drafts[active].exercises[i]={...e,quality:false,logs:Array.from({length:e.sets},()=>({w:a.w,r:e.min,done:false,warm:false}))};save();render()}function addExerciseToday(){let name=prompt('Exercise name');if(!name?.trim())return;let e=ex(name.trim());db.drafts[active].exercises.push({...e,quality:false,logs:Array.from({length:e.sets},()=>({w:advice(e).w,r:e.min,done:false,warm:false}))});save();render()}
 function modal(html){
  html='<button class="xclose" aria-label="Close sheet" onclick="closeModal()">×</button>'+html;
- $('#modal').innerHTML=html;let dialog=$('#modal');dialog.tabIndex=-1;dialog.setAttribute('autofocus','');dialog.showModal();dialog.focus({preventScroll:true});dialog.scrollTop=0}function closeModal(){
+ $('#modal').innerHTML=html;let dialog=$('#modal');dialog.tabIndex=-1;dialog.setAttribute('autofocus','');dialog.showModal();dialog.setAttribute('aria-label',dialog.querySelector('h2')?.textContent||'Options');dialog.focus({preventScroll:true});dialog.scrollTop=0}function closeModal(){
  const dlg=$('#modal');dlg.close();
  if(dlg.querySelector('#cmin')&&tab==='Schedule')render()
 }
