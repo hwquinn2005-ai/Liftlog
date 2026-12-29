@@ -310,3 +310,9 @@ dialog{background:var(--surface)}
 @media(max-width:390px){.tile{padding:12px 11px}.tile>span{font-size:13px}.weekpanel{padding-inline:14px}.exercise{padding:12px}.cover h3{font-size:22px}.metricgrid small{font-size:10px}.metric{font-size:19px}.events>span{font-size:14px}.events small{font-size:12px}nav button{font-size:10px}.weekintro>div>strong{font-size:26px}.weekmarks button span{width:26px;height:26px}}
 @media(prefers-reduced-motion:no-preference){button{transition:opacity 90ms ease-out}.pref summary .glyph:last-child{transition:transform 130ms ease-out}}
 
+.cover{margin-inline:-16px;padding:16px 16px 9px;overflow:hidden}
+.cover .terrain{right:0;width:40%;max-height:100%;object-fit:contain;object-position:right top;mask-image:linear-gradient(90deg,transparent,#000 48%)}
+.cover:after{inset:0;background:linear-gradient(0deg,#123f35,transparent 38%)}
+.cover .detail{max-width:72%;line-height:1.4}
+.session .actions{margin-top:7px}
+[id^="trend-"]{scroll-margin-top:18px}

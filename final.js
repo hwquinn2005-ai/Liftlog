@@ -45,17 +45,25 @@ function removeRecord(i){
  const k=r.gym?'sessions':'cardioLogs';db[k]=db[k].filter(x=>x.key!==r.key);save();closeModal();render()
 }
 
-let progressPanel=null;const prevProgress6=progress;progress=function(){
- if(progressPanel===null)progressPanel=db.sessions.length?0:db.cardioLogs.length?1:db.body.length?2:0;
- prevProgress6();let records=new Map();for(let s of db.sessions.filter(s=>s.date<=today()))for(let e of s.exercises){if(e.name.toLowerCase().includes('assisted'))continue;for(let l of work(e)){if(!records.has(e.id)||l.w>records.get(e.id).w)records.set(e.id,{name:e.name,w:l.w,date:s.date})}}let bw=db.body.filter(b=>b.date<=today()).sort((a,b)=>a.date.localeCompare(b.date));$('#main').insertAdjacentHTML('beforeend',`<section data-panel="0"><h3>All-time records</h3>${[...records.values()].map(r=>`<p>${esc(r.name)} <strong>${r.w} kg</strong><small> · ${r.date}</small></p>`).join('')||'<p>No records yet.</p>'}</section><section data-panel="2"><h3>Seven-day weight average</h3>${chart(bw.map(b=>{let a=bw.filter(x=>x.date>=shift(b.date,-6)&&x.date<=b.date);return {d:b.date,v:a.reduce((n,x)=>n+x.w,0)/a.length}}).filter(b=>b.d>=shift(today(),-range+1)),'kg')}</section>`);let groups=[...$('#main').querySelectorAll(':scope > section')];
- const controls=document.createElement('div');controls.className='seg panels';
- controls.innerHTML=['Strength','Cardio','Body weight'].map((n,i)=>`<button class="${i===progressPanel?'chosen':''}" onclick="progressPanel=${i};render()">${n}</button>`).join('');
- groups[0]?.before(controls);groups.forEach(el=>{el.hidden=+el.dataset.panel!==progressPanel;
- if(el.dataset.panel==='1'&&el.querySelector('.empty')&&groups.some(g=>g.dataset.panel==='1'&&!g.querySelector('.empty')))el.hidden=true
- });
- const blank=groups.filter(g=>!g.hidden&&g.querySelector('.empty'));
- if(progressPanel===1&&blank.length){blank.slice(1).forEach(g=>g.hidden=true);blank[0].innerHTML='<h3>Cardio</h3><p class="muted">Log a walk or run to see your time and distance here.</p>'}
- if(progressPanel===2){blank.slice(1).forEach(g=>g.hidden=true);if(blank.length)blank[0].querySelector('.empty').textContent='Log your weight to see your trend here.'}
+const prevProgress6=progress;progress=function(){
+ prevProgress6();let records=new Map();for(let s of db.sessions.filter(s=>s.date<=today()))for(let e of s.exercises){if(e.name.toLowerCase().includes('assisted'))continue;for(let l of work(e)){if(!records.has(e.id)||l.w>records.get(e.id).w)records.set(e.id,{name:e.name,w:l.w,date:s.date})}}let bw=db.body.filter(b=>b.date<=today()).sort((a,b)=>a.date.localeCompare(b.date));$('#main').insertAdjacentHTML('beforeend',`<section data-panel="0"><h3>All-time records</h3>${[...records.values()].map(r=>`<p>${esc(r.name)} <strong>${r.w} kg</strong><small> · ${r.date}</small></p>`).join('')||'<p>No records yet.</p>'}</section><section data-panel="2"><h3>Seven-day weight average</h3>${chart(bw.map(b=>{let a=bw.filter(x=>x.date>=shift(b.date,-6)&&x.date<=b.date);return {d:b.date,v:a.reduce((n,x)=>n+x.w,0)/a.length}}).filter(b=>b.d>=(reportWeek||shift(today(),-range+1))&&(!reportWeek||b.d<=shift(reportWeek,6))),'kg')}</section>`);let groups=[...$('#main').querySelectorAll(':scope > section')];
+ if(!groups.length)return;
+ const main=$('#main');
+ const panels=i=>groups.filter(g=>+g.dataset.panel===i);
+ const cardio=panels(1), strength=panels(0), weight=panels(2);
+ const charts=cardio.filter(g=>!g.querySelector('.empty'));
+ if(charts.length)cardio[0].querySelector('h3').textContent='Cardio time by day';
+ else cardio[0].innerHTML='<h3>Cardio</h3><p class="muted">No walks or runs in this period.</p>';
+ if(!db.sessions.length)strength[0].innerHTML='<h3>Strength</h3><p class="muted">Log a workout to track your lifts here.</p>';
+ if(!records.size)strength[1].remove();
+ if(weight[1].querySelector('.empty')||weight[0].querySelector('.single'))weight[1].remove();
+ weight[0].querySelector('.empty')?.remove();
+ cardio.filter(g=>g!==cardio[0]&&!charts.includes(g)).forEach(g=>g.remove());
+ for(const i of [1,0,2]){
+   const list=panels(i).filter(g=>g.parentNode===main);
+   list[0].id='trend-'+i;
+   main.append(...list);
+ }
  document.querySelectorAll('.chart').forEach(c=>{let svg=c.querySelector('svg');if(!svg)return;let output=document.createElement('p');output.className='chart-readout';output.textContent=svg.querySelector('circle:last-of-type title')?.textContent||'';c.prepend(output);svg.querySelectorAll('circle').forEach(dot=>{dot.setAttribute('tabindex','0');dot.setAttribute('r','4');let show=()=>output.textContent=dot.querySelector('title')?.textContent||'';dot.addEventListener('click',show);dot.addEventListener('focus',show)})})};
 const openedPrefs=new Set();const settings6=settings;settings=function(){settings6();$('#main h2')?.remove();$('#main').insertAdjacentHTML('afterbegin',`<section class="plan"><h3>Strength plan</h3>${db.templates.map(t=>`<p>${esc(t.name)} <button onclick="editTemplate('${t.id}')">Edit</button></p>`).join('')}<button onclick="newWorkout(today())">Create workout</button> <button onclick="onboarding()">Training setup</button></section>`);$("#main").insertAdjacentHTML("afterbegin","<h2>Settings</h2>");
  const map={'Strength plan':['lift',1],'Cardio schedule':['run',2],'Cardio progression':['controls',3],'Appearance':['theme',4],'Backup':['backup',5]};

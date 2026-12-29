@@ -129,7 +129,7 @@ function upcomingWidget(){
  return '<button class="option" onclick="nav(&quot;Schedule&quot;)">View your plan</button>'
 }
 function openDay(d){tab='Schedule';selectDay(d)}
-function viewMetric(i){progressPanel=i;reportWeek=i===2?null:shift(today(),-((date(today()).getDay()+6)%7)+weekOffset*7);range=30;nav('Progress')}
+function viewMetric(i){reportWeek=i===2?null:shift(today(),-((date(today()).getDay()+6)%7)+weekOffset*7);range=30;nav('Progress');if(i!==1)requestAnimationFrame(()=>document.getElementById('trend-'+i)?.scrollIntoView({block:'start'}))}
 function dashboard(){
  const start=shift(today(),-((date(today()).getDay()+6)%7)+weekOffset*7);
  const w=weeklyData(start),prior=weeklyData(shift(start,-7)),prefs=getWidgets();
