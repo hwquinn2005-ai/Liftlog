@@ -408,3 +408,16 @@ dialog .axisFrame{height:182px;margin-block:12px}
 date-ticks span{position:absolute;top:0;white-space:nowrap}
 :is(.sz-q,.sz-v) .axisFrame date-ticks.xLabels{grid-column:1/-1}
 @media(max-width:360px){:is(.sz-q,.sz-v) .graphcard small{font-size:11px}}
+.motionNav:before{content:'';position:absolute;top:6px;left:0;width:49px;height:32px;background:var(--tint);border-radius:18px;transform:translateX(calc(var(--indicator,0px) - 50%));pointer-events:none}
+.motionNav .active:after,.motionNav .tabLens{display:none}
+dialog::backdrop{background:rgb(0 0 0 / calc(.53 * var(--shade,1)))}
+.slot.floating{scale:1.015}
+.strip .chosen{position:relative;isolation:isolate;background:none}
+.strip .chosen:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--accent);border-radius:inherit;transform:translateX(var(--travel,0px))}
+.chart svg{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.chart svg circle.reading{r:6px;stroke:var(--surface);stroke-width:2px}
+@media(prefers-reduced-motion:no-preference){
+button.primary,button.option,.seg button{transition:background-color .115s ease-out,opacity .095s ease-out}
+.pref summary .glyph:last-child{transition:transform .16s ease-out}
+}
+@media(prefers-reduced-motion:reduce){.slot.floating{scale:1}}

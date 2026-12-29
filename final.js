@@ -75,7 +75,7 @@ const openedPrefs=new Set();const settings6=settings;settings=function(){setting
  group.innerHTML=`<summary>${glyph(icon)}<span>${title.textContent}</span>${glyph('down')}</summary>`;
  title.remove();block.before(group);group.append(block)
  }
- $('#main').insertAdjacentHTML('beforeend','<small class="buildnum">Lift Log · v18</small>');
+ $('#main').insertAdjacentHTML('beforeend','<small class="buildnum">Lift Log · v19</small>');
  };function editTemplate(id){let t=db.templates.find(t=>t.id===id);editing={key:t.anchor+'|'+id,t:structuredClone(t),template:true};editForm()}
 function onboarding(){modal('<h2>Training setup</h2><p>Your goal appears under Body weight in Progress.</p><label>Goal weight (kg)</label><input id="goalWeight" type="number" min="1" value="'+esc(db.goalWeight||75)+'"><label>Training focus</label><select id="focus"><option>Strength and fitness</option><option>Strength</option><option>Running</option></select><button class="primary" onclick="db.goalWeight=+$(\'#goalWeight\').value;db.focus=$(\'#focus\').value;db.onboarded=true;save();closeModal();render()">Save preferences</button>');if(db.focus)$('#focus').value=db.focus}
 render();
@@ -83,6 +83,7 @@ render();
 ;(()=>{
  if(!document.addEventListener)return;
  const main=$('#main'),bar=$('#nav'),sheet=$('#modal'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const fx=typeof ResizeObserver==='function'?installLiftMotion():null;
  const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
  const at=(el)=>el.getBoundingClientRect();
  let p=null,blocked=0,raf=0;
@@ -92,6 +93,7 @@ render();
  const rect=at(bar),buttons=[...bar.querySelectorAll('button')],width=rect.width/buttons.length;
  const index=clamp(Math.floor((p.x-rect.left)/width),0,buttons.length-1);
  p.chosen=buttons[index];
+ fx?.place(clamp(p.x-rect.left,width/2,rect.width-width/2));
  buttons.forEach(b=>b.classList.toggle('hovered',b===p.chosen));
  const left=clamp(p.x-rect.left-width/2,0,rect.width-width);
  p.lens.style.cssText=`width:${width-6}px;transform:translateX(${left+3}px)`
@@ -115,7 +117,7 @@ render();
  slot.classList.add(after?'afterDrop':'beforeDrop')
  }else part.classList.add('target')
  }
- if(release!==true)raf=requestAnimationFrame(dragFrame)
+ if(release!==true){fx?.previewDrop(p);raf=requestAnimationFrame(dragFrame)}
  }
  function startMove(){
  const r=at(p.slot);p.mode='move';p.ghost=p.slot.cloneNode(true);
@@ -144,6 +146,7 @@ render();
 
  else return;
  p={mode,summary:!!t.closest('.weekpanel'),id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,time:e.timeStamp,v:0,slot};
+ if(mode==='sheet'){p.vy=0}
  if(slot){
  p.i=+slot.dataset.section;p.j=+slot.dataset.item;
  if(mode==='hold')p.timer=setTimeout(longPress,470);
@@ -153,6 +156,7 @@ render();
  function track(e){
  if(!p||p.id!==e.pointerId)return;
  const dt=e.timeStamp-p.time;
+ if(dt>0&&p.mode==='sheet')p.vy=.32*p.vy+.68*(e.clientY-p.y)/dt;
  if(dt>0)p.v=.35*p.v+.65*(e.clientX-p.x)/dt;
  p.time=e.timeStamp;p.x=e.clientX;p.y=e.clientY;
  const dx=p.x-p.x0,dy=p.y-p.y0;
@@ -171,7 +175,8 @@ render();
  const size=wide?(tall?'f':'h'):(tall?'v':'q');
  const a=boardDraft[p.i].items[p.j];
  if(a.size!==size){
- p.slot.classList.replace('sz-'+a.size,'sz-'+size);a.size=size;
+ const grid=fx?.widgetSnapshot();
+ p.slot.classList.replace('sz-'+a.size,'sz-'+size);a.size=size;fx?.widgetApply(grid);
 
  }
  }
@@ -179,7 +184,12 @@ render();
  if(Math.abs(dx)<Math.abs(dy)*1.25){p=null;return}
  p.mode='day';
  }
- if(p.mode==='sheet'&&!reduce.matches)sheet.style.transform=`translateY(${dy<0?-30*(1-Math.exp(dy/65)):dy*.87}px)`
+ if(p.mode==='day'&&tab==='Schedule')fx?.followSwipe(-dx);
+ if(p.mode==='sheet'&&!reduce.matches){
+ p.origin??=fx?.grabSheet()||0;
+ const y=p.origin+dy;
+ fx?.dragSheet(y<0?-30*(1-Math.exp(y/30)):y)
+ }
  }
  document.addEventListener('pointermove',track,true);
  function end(e,cancel=false){
@@ -194,29 +204,35 @@ render();
  if(s.moved||s.mode==='resize')halt();
  if(s.mode==='tabs'&&s.lens){
  s.lens.remove();bar.classList.remove('tracking');s.chosen.classList.remove('hovered');
- if(s.moved&&!cancel&&Math.abs(dy)<110)s.chosen.click()
+ if(s.moved&&!cancel&&Math.abs(dy)<110)s.chosen.click();
+ fx?.syncBar()
  }
  if(s.mode==='day'||s.mode==='sheet'){
- if(s.mode==='sheet')sheet.style.transform='';
+ if(s.mode==='sheet'){
+ if(!s.moved)return;
+ const v=e.timeStamp-s.time<90?s.vy*1000:0;
+ const close=!cancel&&s.moved&&dy>0&&dy+v*.16>Math.min(145,sheet.offsetHeight*.32);
+ fx?.releaseSheet(close,Math.max(-1800,Math.min(3000,v)));return
+ }
  const fast=Math.abs(s.v)>.36&&s.v*dx>0&&e.timeStamp-s.time<100;
  if(!cancel&&s.mode==='day'&&Math.abs(dx)>(fast?26:Math.min(82,innerWidth*.18))){
  const step=dx<0?1:-1;
  if(tab==='Schedule')return selectDay(shift(selected,step));
  if(weekOffset+step<=0){weekOffset+=step;render();return}
  }
- if(!cancel&&s.mode==='sheet'&&dy>85){
- closeModal();return
- }
+ fx?.resetSwipe()
  }
  if(s.mode==='move'||s.mode==='resize'){
- clearTarget();s.ghost?.remove();
+ const grid=fx?.widgetSnapshot();
+ clearTarget();
  const item=boardDraft[s.i].items[s.j];
+ if(s.ghost){grid?.set(item,at(s.ghost));s.ghost.remove()}
  if(cancel&&s.mode==='resize')item.size=s.original;
  if(!cancel&&s.mode==='move'&&s.dest!=null){
  boardDraft[s.i].items.splice(s.j,1);
  boardDraft[s.dest].items.splice(s.index-Number(s.dest===s.i&&s.j<s.index),0,item)
  }
- editBoard();
+ editBoard();fx?.widgetApply(grid);
  }
  }
  document.addEventListener('pointerup',e=>end(e),true);
