@@ -316,3 +316,87 @@ dialog{background:var(--surface)}
 .cover .detail{max-width:72%;line-height:1.4}
 .session .actions{margin-top:7px}
 [id^="trend-"]{scroll-margin-top:18px}
+.boardgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:124px;gap:10px;margin:10px 0 16px}
+.sz-f,.sz-h{grid-column:span 2}
+.sz-v,.sz-f{grid-row:span 2}
+.slot{min-width:0}
+.slot>button,.slot>.weekpanel{width:100%;height:100%;margin:0;box-sizing:border-box}
+.slot>.weekpanel{display:flex;flex-direction:column;justify-content:space-evenly}
+.slot>.tile{align-content:space-between;gap:2px}
+.slot.sz-v>.tile,.slot.sz-f>.tile{align-content:center;gap:16px}
+.slot.sz-v strong,.slot.sz-f strong{font-size:32px}
+.sz-q .wide,.sz-v .wide{padding:10px;font-size:14px}
+:is(.sz-q,.sz-v) .wide :is(.badge,.glyph){display:none}
+.boardtitle,.boardrow button,.graphcard b,#modal h2{overflow-wrap:anywhere}
+.boardbar,.boardrow{display:flex;align-items:center;gap:5px}
+.boardbar{position:sticky;top:0;background:var(--paper);justify-content:space-between;z-index:3;padding:8px 0}
+.boardbar button{width:auto;padding:8px 12px}
+.boardedit .boardrow{border-bottom:1px solid var(--line);padding:4px 0}
+.boardrow button,.boardadd{background:none;min-height:44px;padding:5px;width:44px;color:var(--accent)}
+.boardrow button:first-child{flex:1;text-align:left;color:var(--ink);font-size:15px}
+.boardrow:first-child button:first-child{color:var(--accent)}
+.boardrow small{display:block;margin-top:4px;font-weight:400}
+.boardrow .glyph{transform:rotate(90deg);width:18px}
+.boardrow button:disabled{opacity:.22}
+.boardadd,.boardform button{width:100%;margin-top:8px}
+.boardpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.boardpair label{grid-row:1}
+.boardform select{min-width:0;width:100%;text-overflow:ellipsis}
+.boardplot{display:block;width:100%;color:var(--accent)}
+.graphcard{background:var(--surface);border:1px solid var(--line);padding:11px 12px;text-align:left;border-radius:16px;display:flex;flex-direction:column;align-items:stretch;gap:4px;overflow:hidden}
+.graphcard b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.graphcard small{font-size:12px;font-weight:450}
+.graphcard svg{min-height:0;flex:1}
+.noPlot{margin:auto 0}
+#boardSample{margin:14px 0}
+.plotTable{width:100%;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.plotTable td{padding:10px 0;border-top:1px solid var(--line)}
+.plotTable :first-child{text-align:left}
+@media(max-width:360px){.boardgrid{grid-auto-rows:136px}.slot>.tile{padding:10px}.slot .tile strong{font-size:23px}}
+html{overscroll-behavior-y:auto;overflow-x:clip}
+body{min-height:calc(100dvh + 1px)}
+body[data-screen=Schedule] main,.weekpanel,.weeknav{touch-action:pan-y pinch-zoom}
+nav,nav button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+nav.tracking .active:after{background:transparent}
+nav.tracking button{color:var(--quiet)}
+nav.tracking .hovered{color:var(--accent)}
+.tabLens{position:absolute;left:0;top:4px;height:38px;border-radius:22px;background:var(--tint);pointer-events:none;box-shadow:0 3px 12px #0001}
+body:has(.boardbar) nav{display:none}
+.boardbar{top:env(safe-area-inset-top);box-shadow:0 -60px 0 25px var(--paper);border-bottom:1px solid var(--line)}
+.boardedit{padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.boardedit .boardgrid{margin-bottom:2px;gap:12px}
+.boardedit .slot{position:relative;touch-action:none;outline:1px dashed var(--quiet);border-radius:17px}
+.slot{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sample,.sample>button,.sample>.weekpanel{width:100%;height:100%;margin:0;pointer-events:none}
+.sample>.weekpanel{display:flex;flex-direction:column;justify-content:space-evenly}
+.grab,.sizer{position:absolute;touch-action:none;background:none;inset:0;width:100%;height:100%;cursor:grab}
+.sizer{inset:auto -4px -4px auto;width:44px;height:44px;cursor:nwse-resize}
+.sizer:after{content:'';position:absolute;right:7px;bottom:7px;width:16px;height:16px;border:solid var(--accent);border-width:0 4px 4px 0;border-radius:0 0 14px 0}
+.slot.floating{position:fixed;z-index:25;pointer-events:none;box-shadow:0 15px 40px #0004;opacity:.96;border-radius:17px;overflow:hidden}
+.slot.vacant{opacity:.22}
+.boardedit.target{background:var(--tint);border-radius:14px}
+.slot.beforeDrop:before,.slot.afterDrop:after{content:'';position:absolute;inset:0 auto 0 -7px;width:4px;background:var(--accent);border-radius:3px}
+.slot.afterDrop:after{left:auto;right:-7px}
+.boardhint{font-size:14px}
+#boardSample .noPlot{display:block}
+dialog{overscroll-behavior:contain}
+dialog h2:first-of-type{touch-action:none;cursor:grab}
+dialog[open]{animation:none}
+@media(prefers-reduced-motion:no-preference){
+button:not(.grab){transition:opacity .12s,scale .21s cubic-bezier(.18,.86,.32,1.25),background-color .15s}
+button:not(.grab):active{scale:.966}
+nav.tracking .hovered svg{scale:1.13}
+nav svg{transition:scale .17s ease-out}
+dialog[open]::backdrop{animation:shade .2s ease-out}
+@keyframes shade{from{opacity:0}}
+.pref[open]>:not(summary){animation:unfold .21s ease-out}
+@keyframes unfold{from{opacity:.35;translate:0 -4px}}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+nav{isolation:isolate}
+.boardedit .sample,.boardedit .sample *{pointer-events:none!important}
+.boardedit .slot .grab{z-index:1}
+.boardedit .sizer{z-index:2}
+.slot.floating *{pointer-events:none!important}
+body[data-screen=Schedule] main{-webkit-user-select:none;user-select:none}
+body[data-screen=Schedule] input{user-select:text;-webkit-user-select:text}

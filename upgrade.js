@@ -98,14 +98,6 @@ const widgets={plan:'Next session',movement:'Cardio',strength:'Strength',weight:
 function getWidgets(){
  try{return JSON.parse(localStorage.getItem('lift-widgets'))||{}}catch{return {}}
 }
-function widgetMenu(){
- const prefs=getWidgets();
- modal(`<h2>Dashboard widgets</h2><p class="muted">Choose what appears below your weekly summary.</p>${Object.entries(widgets).map(([id,label])=>`<label><input type="checkbox" value="${id}" ${prefs[id]!==false?'checked':''}>${label}</label>`).join('')}<button class="primary" onclick="saveWidgets()">Done</button>`)
-}
-function saveWidgets(){
- const prefs={};for(const el of document.querySelectorAll('#modal input[type=checkbox]'))prefs[el.value]=el.checked;
- localStorage.setItem('lift-widgets',JSON.stringify(prefs));closeModal();render()
-}
 function weeklyData(start){
  const days=Array.from({length:7},(_,i)=>shift(start,i)),until=days[6];
  const inWeek=e=>e.date>=start&&e.date<=until&&e.date<=today();
@@ -131,6 +123,7 @@ function upcomingWidget(){
 function openDay(d){tab='Schedule';selectDay(d)}
 function viewMetric(i){reportWeek=i===2?null:shift(today(),-((date(today()).getDay()+6)%7)+weekOffset*7);range=30;nav('Progress');if(i!==1)requestAnimationFrame(()=>document.getElementById('trend-'+i)?.scrollIntoView({block:'start'}))}
 function dashboard(){
+
  const start=shift(today(),-((date(today()).getDay()+6)%7)+weekOffset*7);
  const w=weeklyData(start),prior=weeklyData(shift(start,-7)),prefs=getWidgets();
  const delta=(n,old,unit)=>old?`${n>old?'+':''}${Number((n-old).toFixed(2))} ${unit} vs prior week`:'';
@@ -146,15 +139,174 @@ function dashboard(){
  }).join('');
  const tile=(label,val,unit,hint,id,kind)=>`<button class="tile" onclick="viewMetric(${id})"><span>${glyph(kind)}${label}</span><strong>${val} <small>${unit}</small></strong><small>${hint}</small></button>`;
  const first=w.all[0];
- const visible=id=>prefs[id]!==false;
+
  $('#main').innerHTML=`<div class="dashhead"><h2>Dashboard</h2><button aria-label="Customise dashboard" onclick="widgetMenu()">${glyph('controls')}</button></div>
  <div class="weeknav"><button aria-label="Previous week" onclick="weekOffset--;render()">${glyph('prev')}</button><button onclick="weekOffset=0;render()" aria-label="Return to this week">${rangeLabel}</button><button aria-label="Next week" ${!weekOffset?'disabled':''} onclick="weekOffset++;render()">${glyph('next')}</button></div>
- <div class="weekpanel"><div class="weekintro"><div><small>${weekOffset?'Week in review':'This week'}</small><strong>${w.all.length} ${w.all.length===1?'session':'sessions'}</strong><span>${w.active} active ${w.active===1?'day':'days'}</span></div>
+ `;
+ const summary=` <div class="weekpanel"><div class="weekintro"><div><small>${weekOffset?'Week in review':'This week'}</small><strong>${w.all.length} ${w.all.length===1?'session':'sessions'}</strong><span>${w.active} active ${w.active===1?'day':'days'}</span></div>
  <div class="ring" aria-label="${w.done} of ${w.scheduled} planned sessions complete"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="41"/><circle cx="48" cy="48" r="41" stroke-dasharray="${ratio*257.61} 258" opacity="${ratio?1:0}"/></svg><strong>${w.done}/${w.scheduled}</strong><small>planned</small></div></div>
  <div class="weekmarks">${dayMarks}</div></div>
- ${visible('plan')&&!weekOffset?`<h3>Up next</h3>${upcomingWidget()}`:''}
- ${visible('movement')||visible('strength')?`<h3>Weekly totals</h3><div class="tiles">${visible('movement')?tile('Cardio',Number(w.minutes.toFixed(1)),'min',delta(w.minutes,prior.minutes,'min')||w.cardio.length===1?'1 activity':w.cardio.length+' activities',1,'run')+tile('Distance',Number(w.km.toFixed(2)),'km',delta(w.km,prior.km,'km')||'Logged distance',1,'walk'):''}${visible('strength')?tile('Strength',w.gym.length,'',w.gym.length===1?'Workout':'Workouts',0,'lift')+tile('Working sets',w.sets,'',delta(w.sets,prior.sets,'sets')||'Excludes warm-ups',0,'check'):''}</div>`:''}
- ${visible('weight')?`<button class="wide weightline" onclick="viewMetric(2)"><span>Body weight<small>${last?'Last logged '+formatDay(last.date):'No entries yet'}</small></span><b>${last?esc(last.w)+' kg':'Log weight'}</b>${glyph('next')}</button>`:''}
- ${visible('recent')&&first?`<h3>Latest this week</h3><button class="wide recent" onclick="historyFilter='All';nav('History')"><span class="badge">${glyph(sport(first,!!first.exercises))}</span><span>${esc(first.name)}<small>${formatDay(first.date)} · ${recordStats({...first,gym:!!first.exercises})}</small></span>${glyph('next')}</button>`:''}`
+`;
+
+ function content(a,i,j){
+ const k=a.kind;
+ if(k==='graph')return graphCard(a,start,i,j);
+ if(k==='summary')return a.size==='f'?summary:tile('This week',w.done+'/'+w.scheduled,'','Planned sessions',1,'check').replace('This week',weekOffset?'Week in review':'This week');
+ if(k==='plan')return upcomingWidget();
+ if(k==='recent')return first?`<button class="wide" onclick="historyFilter='All';nav('History')"><span>${esc(first.name)}<small>${formatDay(first.date)} · ${recordStats({...first,gym:!!first.exercises})}</small></span>${glyph('next')}</button>`:tile('Latest activity','None','','This week',1,'check');
+ if(k==='weight')return tile('Body weight',last?esc(last.w):'Log',last?'kg':'',last?formatDay(last.date):'No entries yet',2,'controls');
+ const stats={
+ minutes:[w.minutes,'min',w.cardio.length===1?'1 activity':w.cardio.length+' activities',1,'run'],km:[w.km,'km','Logged distance',1,'walk'],gym:[w.gym.length,'','Workouts',0,'lift'],sets:[w.sets,'','Excludes warm-ups',0,'check'],active:[w.active,'days','Active this week',1,'check'],sessions:[w.all.length,'','All activities',1,'run']};
+ const [n,u,h,id,g]=stats[k];return tile(boardKinds[k],Number(n.toFixed(2)),u,delta(n,k==='gym'?prior.gym.length:k==='sessions'?prior.all.length:prior[k],u)||h,id,g);
+ }
+ if(boardDraft)return layoutEditor(content);
+ const sections=readBoard();
+ $('#main').insertAdjacentHTML('beforeend',sections.map((s,i)=>{
+ const cards=s.items.map((a,j)=>weekOffset&&a.kind==='plan'?'':`<div class="slot sz-${a.size}" data-section="${i}" data-item="${j}">${content(a,i,j)}</div>`).join('');
+ return cards?`${s.title?`<h3 class="boardtitle">${esc(s.title)}</h3>`:''}<div class="boardgrid">${cards}</div>`:''
+ }).join('')||'<button class="option" onclick="widgetMenu()">Customise dashboard</button>');
+}
+const boardKinds={graph:'Custom graph',summary:'Weekly summary',plan:'Next session',minutes:'Cardio',km:'Distance',gym:'Strength',sets:'Working sets',weight:'Body weight',active:'Active days',sessions:'Sessions',recent:'Latest activity'};
+const dims={q:'¼ · Quarter',h:'½ · Horizontal',v:'½ · Vertical',f:'Full size'};
+const boardKey='lift-dashboard-13';
+let boardDraft=null;
+function readBoard(){
+ try{const b=JSON.parse(localStorage.getItem(boardKey));if(Array.isArray(b))return b}catch{}
+ const p=getWidgets(),item=(kind,size='q')=>({kind,size});
+ return [{title:'',items:[item('summary','f')]},{title:'Up next',items:p.plan===false?[]:[item('plan','h')]},{title:'Weekly totals',items:[...(p.movement===false?[]:[item('minutes'),item('km')]),...(p.strength===false?[]:[item('gym'),item('sets')]),...(p.weight===false?[]:[item('weight','h')])]},{title:'Latest this week',items:p.recent===false?[]:[item('recent','h')]}].filter(s=>s.items.length)
+}
+function widgetMenu(){weekOffset=0;boardDraft=readBoard();editBoard();window.scrollTo(0,0)}
+function finishBoard(commit){
+ if(commit)try{localStorage.setItem(boardKey,JSON.stringify(boardDraft))}catch{return alert('Cannot save layout. Check device storage.')}
+ boardDraft=null;render();window.scrollTo(0,0)
+}
+function nudge(i,j,d){
+ const list=j<0?boardDraft:boardDraft[i].items,n=j<0?i:j;
+ list.splice(n+d,0,list.splice(n,1)[0]);editBoard()
+}
+function editBoard(){dashboard()}
+function sectionForm(i){
+ modal(`<h2>${i<0?'New section':'Edit section'}</h2><label for="sectTitle">Section name</label><input id="sectTitle" placeholder="Leave blank to hide heading" value="${esc(boardDraft[i]?.title)}">
+ <button class="primary" onclick="writeSection(${i})">${i<0?'Add section':'Done'}</button>${i<0?'':`<button class="boardadd" onclick="removeSection(${i})">Remove section</button>`}`)
+}
+function removeSection(i){if(boardDraft[i].items.length&&!confirm('Remove this section and its widgets? Your training logs will stay.'))return;boardDraft.splice(i,1);closeModal();editBoard()}
+function writeSection(i){
+ if(i<0)i=boardDraft.push({items:[]})-1;
+ boardDraft[i].title=$('#sectTitle').value.trim();closeModal();editBoard();document.getElementById('part'+i).scrollIntoView({block:'nearest'})
+}
+
+const periods={selected:'Dashboard week',last:'Last week',month:'Last month',current:'This month',7:'Last 7 days',30:'Last 30 days',90:'Last 90 days',365:'Last 365 days',all:'All time'};
+const measures={minutes:'Cardio (min)',km:'Distance (km)',pace:'Pace (min/km)',effort:'Effort (1–10)',sets:'Working sets',load:'Top load (kg)',reps:'Reps',volume:'Volume (kg × reps)',weight:'Body weight (kg)',sessions:'Sessions'};
+const horizontal={date:'Date',index:'Entry number',...measures};
+function cardName(a){return a.kind==='graph'?a.title||measures[a.y]+' by '+horizontal[a.x]:boardKinds[a.kind]}
+function boardSelect(id,label,values,value,change=''){
+ return `<label for="${id}">${label}</label><select id="${id}" onchange="${change}">${Object.entries(values).map(([k,v])=>`<option value="${esc(k)}" ${String(value)===k?'selected':''}>${esc(v)}</option>`).join('')}</select>`
+}
+function widgetForm(i,j){
+ const a=boardDraft[i].items[j]||{kind:'graph',size:'h',period:'30',x:'date',y:'km'};
+ const exercises=Object.fromEntries([...db.templates,...db.sessions].flatMap(s=>s.exercises.map(e=>[e.id,e.name])));
+ modal(`<h2>${j<0?'Add widget':'Edit widget'}</h2><div class="boardform">
+ ${boardSelect('bk','Widget',boardKinds,a.kind,'previewBoard()')}
+ <div id="graphOptions"><label for="bTitle">Graph title</label><input id="bTitle" value="${esc(a.title)}" placeholder="Automatic">
+ <div class="boardpair">${boardSelect('bx','X axis',horizontal,a.x||'date','previewBoard()')}${boardSelect('by','Y axis',measures,a.y||'km','previewBoard()')}</div>
+ ${boardSelect('bp','Date range',periods,a.period||30,'previewBoard()')}
+ <div id="exercisePick">${boardSelect('bex','Strength exercise',{'':'All exercises',...exercises},a.exercise||'','previewBoard()')}</div>
+ <div id="boardSample"></div></div>
+ ${boardSelect('bs','Size',dims,a.size)}
+ ${boardSelect('bd','Section',boardDraft.map((s,k)=>s.title||'Section '+(k+1)),i)}
+ <button class="primary" id="boardOK" onclick="writeWidget(${i},${j})">${j<0?'Add widget':'Done'}</button>
+ ${j<0?'':`<button class="boardadd" onclick="writeWidget(${i},${j},true)">Duplicate widget</button><button class="boardadd" onclick="boardDraft[${i}].items.splice(${j},1);closeModal();editBoard()">Remove widget</button>`}</div>`);
+ previewBoard()
+}
+function widgetValues(){
+ const a={kind:$('#bk').value,size:$('#bs').value};
+ if(a.kind==='graph')Object.assign(a,{title:$('#bTitle').value.trim(),x:$('#bx').value,y:$('#by').value,period:$('#bp').value,exercise:$('#bex').value});
+ return a
+}
+function boardMonday(){return shift(today(),-((date(today()).getDay()+6)%7)+weekOffset*7)}
+function previewBoard(){
+ const a=widgetValues(),g=a.kind==='graph';
+ $('#graphOptions').hidden=!g;
+ $('#boardOK').disabled=g&&a.x===a.y;
+ if(!g)return;
+ $('#exercisePick').hidden=![a.x,a.y].some(k=>['sets','volume','reps','load'].includes(k));
+ const data=plotData(a,boardMonday());
+ $('#boardSample').innerHTML=a.x===a.y?'Choose two different axes.':plotSVG(data.points,290,85,data.scatter)+`<small>${data.points.length} matching days · ${data.label}</small>`;
+}
+function writeWidget(i,j,copy=false){
+ if($('#boardOK').disabled)return;
+ const a=widgetValues(),dest=+$('#bd').value;
+ if(a.kind==='graph'&&$('#exercisePick').hidden)a.exercise='';
+ if(j>=0&&!copy)boardDraft[i].items.splice(j,1);
+ const list=boardDraft[dest].items;
+ list.splice(i===dest&&j>=0?j+Number(copy):list.length,0,a);closeModal();editBoard();
+ document.getElementById('part'+dest).scrollIntoView({block:'nearest'})
+}
+function plotBounds(p,start){
+ const t=today(),mon=shift(t,-((date(t).getDay()+6)%7)),first=t.slice(0,8)+'01',last=shift(first,-1);
+ if(p==='selected')return [start,shift(start,6)];
+ if(p==='last')return [shift(mon,-7),shift(mon,-1)];
+ if(p==='month')return [last.slice(0,8)+'01',last];
+ if(p==='current')return [first,t];
+ return [p==='all'?'':shift(t,1-Number(p)),t]
+}
+function plotData(a,start){
+ const [from,to]=plotBounds(a.period,start),rows=new Map();
+ function row(d){
+ if(!d||d<from||d>to||d>today())return null;
+ if(!rows.has(d))rows.set(d,{d,date:+date(d)});
+ return rows.get(d)
+ }
+ for(const c of db.cardioLogs){
+ const r=row(c.date);if(!r)continue;
+ r.sessions=(r.sessions||0)+1;r.minutes=(r.minutes||0)+Number(c.minutes);
+ if(c.km>0){r.km=(r.km||0)+Number(c.km);r.timed=(r.timed||0)+Number(c.minutes);r.pace=r.timed/r.km}
+ if(c.rpe>0){r.total=(r.total||0)+Number(c.rpe);r.count=(r.count||0)+1;r.effort=r.total/r.count}
+ }
+ for(const s of db.sessions){
+ const r=row(s.date);if(!r)continue;r.sessions=(r.sessions||0)+1;
+ for(const e of s.exercises)if(!a.exercise||a.exercise===e.id)for(const l of work(e)){
+ r.sets=(r.sets||0)+1;r.reps=(r.reps||0)+Number(l.r||0);
+ if(l.w!=null&&l.w!==''){r.load=Math.max(r.load||0,+l.w);r.volume=(r.volume||0)+l.w*(l.r||0)}
+ }}
+ for(const b of db.body){const r=row(b.date);if(r)r.weight=Number(b.w)}
+ const points=[];
+ for(const r of [...rows.values()].sort((a,b)=>a.date-b.date)){
+ const x=a.x==='index'?points.length+1:r[a.x],y=r[a.y];
+ if(Number.isFinite(x)&&Number.isFinite(y))points.push({x,y,d:r.d})
+ }
+ const label=(from?formatDay(from):'First log')+' – '+formatDay(to);
+ return {points,label,scatter:!!measures[a.x]}
+}
+function numPlot(n){return Number(n.toFixed(2))}
+function plotSVG(points,width,height,scatter=false){
+ if(!points.length)return '<small class="noPlot">No matching logs for these axes and dates.</small>';
+ const xs=points.map(p=>p.x),ys=points.map(p=>p.y),lo=Math.min(...ys),hi=Math.max(...ys),left=Math.min(...xs),right=Math.max(...xs);
+ const coords=points.map(p=>[left===right?width/2:5+(width-10)*(p.x-left)/(right-left),lo===hi?height/2:height-5-(height-10)*(p.y-lo)/(hi-lo)]);
+ return `<svg aria-hidden="true" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" class="boardplot">${[5,height/2,height-5].map(y=>`<path d="M0 ${y}H${width}" stroke="currentColor" opacity=".16"/>`).join('')}${scatter?'':`<polyline points="${coords.join(' ')}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>`}${coords.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${scatter||points.length<15?3:1.3}" fill="currentColor"/>`).join('')}</svg>`
+}
+function graphCard(a,start,i,j){
+ const {points,scatter}=plotData(a,start),last=points.at(-1),wide=['h','f'].includes(a.size);
+ return `<button class="graphcard" onclick="showPlot(${i},${j})"><b>${esc(cardName(a))}</b><small>${periods[a.period]}${last?' · '+numPlot(last.y):''}</small>${plotSVG(points,wide?310:145,['f','v'].includes(a.size)?160:56,scatter)}</button>`
+}
+function showPlot(i,j){
+ const a=readBoard()[i].items[j],{points,scatter,label}=plotData(a,boardMonday());
+ const x=p=>a.x==='date'?p.d:numPlot(p.x);
+ const exName=[...db.templates,...db.sessions].flatMap(s=>s.exercises).find(e=>e.id===a.exercise)?.name;
+ modal(`<h2>${esc(cardName(a))}</h2><p>${periods[a.period]} · ${label}</p>${exName?'<p>'+esc(exName)+'</p>':''}
+ <p class="muted">X · ${horizontal[a.x]}<br>Y · ${measures[a.y]}</p>
+ ${plotSVG(points,300,150,scatter)}
+ <p class="muted">One point per day with both values logged.</p>
+ <table class="plotTable"><thead><tr><th>Date</th>${a.x==='date'?'':'<th>'+horizontal[a.x]+'</th>'}<th>${measures[a.y]}</th></tr></thead><tbody>${points.slice().reverse().map(p=>`<tr><td>${p.d}</td>${a.x==='date'?'':'<td>'+x(p)+'</td>'}<td>${numPlot(p.y)}</td></tr>`).join('')}</tbody></table>`)
+}
+
+function layoutEditor(content){
+ const controls=(i)=>[-1,1].map(d=>`<button aria-label="Move section ${d<0?'up':'down'}" ${i+d<0||i+d>=boardDraft.length?'disabled':''} onclick="nudge(${i},-1,${d})">${glyph(d<0?'prev':'next')}</button>`).join('');
+ $('#main').innerHTML=`<div class="boardbar"><button onclick="finishBoard(false)">Cancel</button><b>Edit dashboard</b><button class="primary" onclick="finishBoard(true)">Save</button></div>
+ <p class="muted boardhint">Drag to move. Pull a corner to resize. Tap to edit.</p>
+ ${boardDraft.map((s,i)=>`<div class="boardedit" data-part="${i}" id="part${i}"><div class="boardrow"><button onclick="sectionForm(${i})">${esc(s.title)||'Untitled section'} · Edit</button>${controls(i)}</div>
+ <div class="boardgrid">${s.items.map((a,j)=>`<div class="slot sz-${a.size}" data-section="${i}" data-item="${j}"><div class="sample" inert>${content(a,i,j)}</div><button class="grab" aria-label="Edit ${esc(cardName(a))}" onclick="widgetForm(${i},${j})"></button><span class="sizer" aria-hidden="true"></span></div>`).join('')}</div>
+ <button class="boardadd" onclick="widgetForm(${i},-1)">+ Add widget</button></div>`).join('')}
+ <button class="boardadd" onclick="sectionForm(-1)">+ Add section</button>`
 }
 
