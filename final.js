@@ -74,7 +74,9 @@ const openedPrefs=new Set();const settings6=settings;settings=function(){setting
  group.open=openedPrefs.has(order);group.ontoggle=()=>{if(!group.isConnected)return;group.open?openedPrefs.add(order):openedPrefs.delete(order)};
  group.innerHTML=`<summary>${glyph(icon)}<span>${title.textContent}</span>${glyph('down')}</summary>`;
  title.remove();block.before(group);group.append(block)
- }};function editTemplate(id){let t=db.templates.find(t=>t.id===id);editing={key:t.anchor+'|'+id,t:structuredClone(t),template:true};editForm()}
+ }
+ $('#main').insertAdjacentHTML('beforeend','<small class="buildnum">Lift Log · v16</small>');
+ };function editTemplate(id){let t=db.templates.find(t=>t.id===id);editing={key:t.anchor+'|'+id,t:structuredClone(t),template:true};editForm()}
 function onboarding(){modal('<h2>Training setup</h2><p>Your goal appears under Body weight in Progress.</p><label>Goal weight (kg)</label><input id="goalWeight" type="number" min="1" value="'+esc(db.goalWeight||75)+'"><label>Training focus</label><select id="focus"><option>Strength and fitness</option><option>Strength</option><option>Running</option></select><button class="primary" onclick="db.goalWeight=+$(\'#goalWeight\').value;db.focus=$(\'#focus\').value;db.onboarded=true;save();closeModal();render()">Save preferences</button>');if(db.focus)$('#focus').value=db.focus}
 render();
 
@@ -95,10 +97,10 @@ render();
  page(-Math.sign(move)*12);
  if(active&&move)spring(active.querySelector('svg'),[{transform:`translateX(${move*.25}px) scale(.91)`},{transform:'none'}],260)
  };
- selectDay=function(d,swiped=false){
+ selectDay=function(d){
  main.getAnimations().forEach(a=>a.cancel());
+ main.style.transform='';
  baseSelect(d);
- if(swiped&&!reduce.matches)main.animate([{opacity:.78},{opacity:1}],{duration:125,easing:'ease-out'})
  };
  modal=function(html){
  const replacing=sheet.open;open(html);sheet.style.transform='';
@@ -180,7 +182,7 @@ render();
  if(dt>0)p.v=.35*p.v+.65*(e.clientX-p.x)/dt;
  p.time=e.timeStamp;p.x=e.clientX;p.y=e.clientY;
  const dx=p.x-p.x0,dy=p.y-p.y0;
- if(!p.moved&&Math.hypot(dx,dy)<6)return;
+ if(!p.moved&&Math.hypot(dx,dy)<(p.mode==='swipe'?16:6))return;
  p.moved=true;clearTimeout(p.timer);
  if(p.mode==='hold')p.mode=p.summary?'swipe':'edge';
  if((p.mode==='edge'||p.mode==='swipe')&&Math.abs(dy)>Math.abs(dx)){
@@ -240,7 +242,7 @@ render();
  const fast=Math.abs(s.v)>.36&&s.v*dx>0&&e.timeStamp-s.time<100;
  if(!cancel&&s.mode==='day'&&Math.abs(dx)>(fast?26:Math.min(82,innerWidth*.18))){
  const step=dx<0?1:-1;
- if(tab==='Schedule')return selectDay(shift(selected,step),true);
+ if(tab==='Schedule')return selectDay(shift(selected,step));
  if(weekOffset+step<=0){weekOffset+=step;render();page(step*10);return}
  }
  if(!cancel&&s.mode==='sheet'&&dy>85){

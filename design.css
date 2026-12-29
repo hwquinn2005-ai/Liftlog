@@ -400,3 +400,20 @@ nav{isolation:isolate}
 .slot.floating *{pointer-events:none!important}
 body[data-screen=Schedule] main{-webkit-user-select:none;user-select:none}
 body[data-screen=Schedule] input{user-select:text;-webkit-user-select:text}
+.axisFrame{display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-rows:minmax(0,1fr) 14px;gap:3px 6px;flex:1;min-height:0;font-size:11px;line-height:13px;letter-spacing:0;font-weight:500;color:var(--quiet);font-variant-numeric:tabular-nums;white-space:nowrap}
+.axisFrame .boardplot{height:100%;min-width:0;min-height:0}
+.axisFrame polyline{vector-effect:non-scaling-stroke}
+.yLabels,.xLabels{display:flex;justify-content:space-between}
+.yLabels{flex-direction:column;text-align:right}
+.xLabels{grid-column:2}
+.axisFrame .centred{justify-content:center}
+dialog .axisFrame{height:182px;margin-block:12px}
+#boardSample .axisFrame{height:118px}
+.sz-f .axisFrame,.sz-h .axisFrame,dialog .axisFrame{font-size:12px}
+:is(.sz-q,.sz-v) .xLabels{grid-column:1/-1}
+:is(.sz-q,.sz-v) .graphcard{padding:9px 10px;gap:2px}
+.sz-f .graphcard,.sz-v .graphcard{gap:8px;padding-block:15px}
+.graphcard small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buildnum{order:99;align-self:center;padding:18px}
+.strip button,.mast button,.upcoming button{transition:none!important;scale:1!important;opacity:1!important}
+@media(max-width:360px){:is(.sz-q,.sz-v) .graphcard b{font-size:12px;letter-spacing:-.25px}}

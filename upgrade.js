@@ -198,7 +198,7 @@ function writeSection(i){
 const periods={selected:'Dashboard week',last:'Last week',month:'Last month',current:'This month',7:'Last 7 days',30:'Last 30 days',90:'Last 90 days',365:'Last 365 days',all:'All time'};
 const measures={minutes:'Cardio (min)',km:'Distance (km)',pace:'Pace (min/km)',effort:'Effort (1–10)',sets:'Working sets',load:'Top load (kg)',reps:'Reps',volume:'Volume (kg × reps)',weight:'Body weight (kg)',sessions:'Sessions'};
 const horizontal={date:'Date',index:'Entry number',...measures};
-function cardName(a){return a.kind==='graph'?a.title||measures[a.y]+' by '+horizontal[a.x]:boardKinds[a.kind]}
+function cardName(a){return a.kind==='graph'?a.title||(a.x==='date'?measures[a.y].split(' (')[0]:measures[a.y]+' by '+horizontal[a.x]):boardKinds[a.kind]}
 function boardSelect(id,label,values,value,change=''){
  return `<label for="${id}">${label}</label><select id="${id}" onchange="${change}">${Object.entries(values).map(([k,v])=>`<option value="${esc(k)}" ${String(value)===k?'selected':''}>${esc(v)}</option>`).join('')}</select>`
 }
@@ -231,7 +231,7 @@ function previewBoard(){
  if(!g)return;
  $('#exercisePick').hidden=![a.x,a.y].some(k=>['sets','volume','reps','load'].includes(k));
  const data=plotData(a,boardMonday());
- $('#boardSample').innerHTML=a.x===a.y?'Choose two different axes.':plotSVG(data.points,290,85,data.scatter)+`<small>${data.points.length} matching days · ${data.label}</small>`;
+ $('#boardSample').innerHTML=a.x===a.y?'Choose two different axes.':axisPlot(a,data.points,290,85,data.scatter)+`<small>${data.points.length} matching days · ${data.label}</small>`;
 }
 function writeWidget(i,j,copy=false){
  if($('#boardOK').disabled)return;
@@ -283,11 +283,11 @@ function plotSVG(points,width,height,scatter=false){
  if(!points.length)return '<small class="noPlot">No matching logs for these axes and dates.</small>';
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y),lo=Math.min(...ys),hi=Math.max(...ys),left=Math.min(...xs),right=Math.max(...xs);
  const coords=points.map(p=>[left===right?width/2:5+(width-10)*(p.x-left)/(right-left),lo===hi?height/2:height-5-(height-10)*(p.y-lo)/(hi-lo)]);
- return `<svg aria-hidden="true" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" class="boardplot">${[5,height/2,height-5].map(y=>`<path d="M0 ${y}H${width}" stroke="currentColor" opacity=".16"/>`).join('')}${scatter?'':`<polyline points="${coords.join(' ')}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>`}${coords.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${scatter||points.length<15?3:1.3}" fill="currentColor"/>`).join('')}</svg>`
+ return `<svg aria-hidden="true" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" class="boardplot">${[5,height/2,height-5].map(y=>`<path d="M0 ${y}H${width}" stroke="currentColor" opacity=".16"/>`).join('')}${scatter?'':`<polyline points="${coords.join(' ')}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>`}${coords.map(([x,y])=>`<path d="M${x} ${y}h.01" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke="currentColor" stroke-width="${scatter||points.length<15?5.5:2.5}"/>`).join('')}</svg>`
 }
 function graphCard(a,start,i,j){
  const {points,scatter}=plotData(a,start),last=points.at(-1),wide=['h','f'].includes(a.size);
- return `<button class="graphcard" onclick="showPlot(${i},${j})"><b>${esc(cardName(a))}</b><small>${periods[a.period]}${last?' · '+numPlot(last.y):''}</small>${plotSVG(points,wide?310:145,['f','v'].includes(a.size)?160:56,scatter)}</button>`
+ return `<button class="graphcard" onclick="showPlot(${i},${j})"><b>${esc(cardName(a))}</b><small>${periods[a.period]}${last?' · '+numPlot(last.y)+unitLabel(a.y):''}</small>${axisPlot(a,points,wide?300:120,['f','v'].includes(a.size)?160:48,scatter)}</button>`
 }
 function showPlot(i,j){
  const a=readBoard()[i].items[j],{points,scatter,label}=plotData(a,boardMonday());
@@ -295,7 +295,7 @@ function showPlot(i,j){
  const exName=[...db.templates,...db.sessions].flatMap(s=>s.exercises).find(e=>e.id===a.exercise)?.name;
  modal(`<h2>${esc(cardName(a))}</h2><p>${periods[a.period]} · ${label}</p>${exName?'<p>'+esc(exName)+'</p>':''}
  <p class="muted">X · ${horizontal[a.x]}<br>Y · ${measures[a.y]}</p>
- ${plotSVG(points,300,150,scatter)}
+ ${axisPlot(a,points,300,150,scatter)}
  <p class="muted">One point per day with both values logged.</p>
  <table class="plotTable"><thead><tr><th>Date</th>${a.x==='date'?'':'<th>'+horizontal[a.x]+'</th>'}<th>${measures[a.y]}</th></tr></thead><tbody>${points.slice().reverse().map(p=>`<tr><td>${p.d}</td>${a.x==='date'?'':'<td>'+x(p)+'</td>'}<td>${numPlot(p.y)}</td></tr>`).join('')}</tbody></table>`)
 }
@@ -310,3 +310,23 @@ function layoutEditor(content){
  <button class="boardadd" onclick="sectionForm(-1)">+ Add section</button>`
 }
 
+
+function unitLabel(k){
+ return ({weight:' kg',load:' kg',km:' km',minutes:' min',pace:' min/km'})[k]||''
+}
+function axisPlot(a,points,width,height,scatter){
+ if(!points.length)return plotSVG(points,width,height,scatter)
+ const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+ const low=Math.min(...ys),high=Math.max(...ys),first=Math.min(...xs),last=Math.max(...xs);
+ const tall=height>=140,compact=width<150;
+ const label=n=>Math.abs(n)>=10000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n):String(numPlot(n));
+ function stamp(n){
+ if(a.x!=='date')return label(n);
+ const d=new Date(n),yr=new Date(first).getFullYear()!==new Date(last).getFullYear();
+ if(yr&&compact)return [d.getDate(),d.getMonth()+1,String(d.getFullYear()).slice(-2)].join('/');
+ return d.toLocaleDateString('en-NZ',{day:'numeric',month:'short',...(yr?{year:'numeric'}:{})})
+ }
+ const flat=low===high,single=first===last;
+ const mid=numPlot((high+low)/2);
+ return `<span class="axisFrame"><span class="yLabels ${flat?'centred':''}">${flat?`<span>${label(low)}</span>`:`<span>${label(high)}</span>${tall&&mid>low&&mid<high?`<span>${label(mid)}</span>`:''}<span>${label(low)}</span>`}</span>${plotSVG(points,width,height,scatter)}<span class="xLabels ${single?'centred':''}"><span>${stamp(first)}</span>${single?'':`<span>${stamp(last)}</span>`}</span></span>`
+}
