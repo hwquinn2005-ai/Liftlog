@@ -33,16 +33,16 @@ schedule=function(){
  return `<button aria-pressed="${x===d}" class="${x===d?'chosen':x===today()?'current':''}" onclick="selectDay('${x}')"><small>${formatDay(x,{weekday:'short'})}</small>${date(x).getDate()}<span class="marks">${n&&n===list.length?glyph('check'):list.slice(0,4).map(o=>`<i class="${logs.has(o.key)?'done':''}"></i>`).join('')}</span></button>`}).join('')}</div>
  <div class="daytitle"><h2>${d===today()?'Today':formatDay(d,{weekday:'long'})}</h2><button class="add" aria-label="Add to plan" onclick="addMenu()">${glyph('plus')}Add</button></div>
  ${items.map(o=>sessionRow(o.key,o.p,o.gym)).join('')||`<section class="session rest">${landscape('walk')}<h3>Rest day</h3><small>Nothing scheduled</small></section>`}
- <div class="upcoming"><h3>Coming up</h3>${Array.from({length:14},(_,i)=>shift(d,i+1)).map(x=>[x,dayItems(x)]).filter(([x,l])=>l.length).slice(0,3).map(([x,l])=>`<button onclick="selectDay('${x}')"><span class="dateleaf"><small>${formatDay(x,{weekday:'short'})}</small>${date(x).getDate()}</span><span class="events">${l.map(o=>`<span>${glyph(sport(o.p,o.gym))}<span>${esc(o.p.name)}</span><small>${o.gym?o.p.exercises.length+' ex.':o.p.minutes+' min'}</small></span>`).join('')}</span>${glyph('next')}</button>`).join('')||'<small>No sessions in the next two weeks.</small>'}</div>`
+ <div class="upcoming"><h3>Coming up</h3>${Array.from({length:14},(_,i)=>shift(d,i+1)).map(x=>[x,dayItems(x)]).filter(([x,l])=>l.length).slice(0,3).map(([x,l])=>`<button onclick="selectDay('${x}')"><span class="dateleaf"><small>${formatDay(x,{weekday:'short'})}</small>${date(x).getDate()}</span><span class="events">${l.map(o=>`<span>${glyph(sport(o.p,o.gym))}<span>${esc(o.p.name)}</span><small>${o.gym?o.p.exercises.length+' ex.':durationText(o.p.minutes)}</small></span>`).join('')}</span>${glyph('next')}</button>`).join('')||'<small>No sessions in the next two weeks.</small>'}</div>`
 }
 
 let reportWeek=null,range=30, metric='weight';
 function chart(rows,unit){if(!rows.length)return '<div class="empty">No sessions recorded for these dates.</div>';if(rows.length===1){const r=rows[0];return `<p class="single"><strong>${Number(r.v.toFixed(2))} ${esc(unit)}</strong> <small>${date(r.d).toLocaleDateString('en-NZ',{day:'numeric',month:'short'})}</small></p>`};let v=rows.map(r=>r.v),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo)*.15||Math.max(1,hi*.05);lo=Math.max(0,lo-pad);hi+=pad;let x=i=>36+(rows.length===1?140:i*278/(rows.length-1)),y=n=>130-(n-lo)/(hi-lo)*110;return `<div class="chart"><svg viewBox="0 0 330 160" role="img" aria-label="Trend: ${esc(rows[0].v)} to ${esc(rows.at(-1).v)} ${unit}">${[0,.5,1].map(t=>{let n=lo+(hi-lo)*t;return `<path d="M36 ${y(n)}H318" stroke="#e4e7ef"/><text x="0" y="${y(n)+3}">${Number(n.toFixed(hi-lo<.3?2:1))}</text>`}).join('')}<polyline points="${rows.map((r,i)=>`${x(i)},${y(r.v)}`).join(' ')}" fill="none" stroke="#5146d8" stroke-width="3" stroke-linejoin="round"/>${rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.v)}" r="3.5" fill="#5146d8"><title>${formatDay(r.d)} · ${Number(r.v.toFixed(2))} ${unit}</title></circle>`).join('')}<text x="36" y="151">${formatDay(rows[0].d)}</text><text x="318" y="151" text-anchor="end">${formatDay(rows.at(-1).d)}</text></svg><details><summary>View data (${unit})</summary><table>${rows.slice().reverse().map(r=>`<tr><td>${esc(r.d)}</td><td>${Number(r.v.toFixed(2))}</td></tr>`).join('')}</table></details></div>`}
-progress=function(){let cutoff=reportWeek||shift(today(),-range+1),within=d=>d>=cutoff&&d<=today()&&(!reportWeek||d<=shift(reportWeek,6)),ss=db.sessions.filter(s=>within(s.date)),cc=db.cardioLogs.filter(s=>within(s.date)),all=[...new Map([...db.templates.flatMap(t=>t.exercises),...db.sessions.flatMap(s=>s.exercises)].map(e=>[e.id,e])).values()];if(!all.some(e=>e.id===progressId))progressId=all[0]?.id||'';let h=hist(progressId).filter(e=>within(e.date)&&work(e).length).sort((a,b)=>a.date.localeCompare(b.date)||a.ended-b.ended),strength=h.map(e=>({d:e.date,v:metric==='volume'?work(e).reduce((n,l)=>n+l.w*l.r,0):metric==='reps'?work(e).reduce((n,l)=>n+l.r,0):Math.max(...work(e).map(l=>l.w))})),daily=(a,fn)=>Object.entries(a.reduce((o,r)=>(o[r.date]=(o[r.date]||0)+fn(r),o),{})).sort().map(([d,v])=>({d,v})),bw=db.body.filter(b=>within(b.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(b=>({d:b.date,v:b.w}));$('#main').innerHTML=`<h2>Progress</h2>${reportWeek?`<button class="period" onclick="reportWeek=null;render()">${formatDay(reportWeek)} – ${formatDay(shift(reportWeek,6))} · Clear ×</button>`:''}<div class="seg">${[7,30,90,365].map(n=>`<button class="${!reportWeek&&range===n?'chosen':''}" onclick="reportWeek=null;range=${n};render()">${n===365?'1Y':n+'D'}</button>`).join('')}</div><div class="metricgrid"><section><small>Workouts</small><div class="metric">${ss.length}</div></section><section><small>Sets</small><div class="metric">${ss.reduce((n,s)=>n+s.exercises.reduce((m,e)=>m+work(e).length,0),0)}</div></section><section><small>Cardio min</small><div class="metric">${Math.round(cc.reduce((n,c)=>n+c.minutes,0))}</div></section><section><small>Distance (km)</small><div class="metric">${Number(cc.reduce((n,c)=>n+Number(c.km||0),0).toFixed(2))}</div></section></div><section data-panel="0"><h3>Strength</h3><label>Exercise</label><select onchange="progressId=this.value;render()">${all.map(e=>`<option value="${esc(e.id)}" ${e.id===progressId?'selected':''}>${esc(e.name)}</option>`).join('')}</select><div class="seg">${['weight','reps','volume'].map(m=>`<button class="${metric===m?'chosen':''}" onclick="metric='${m}';render()">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div><small>${metric==='weight'?'Heaviest completed working set (assistance for assisted exercises)':metric==='volume'?'Recorded load × reps; dumbbell load per hand':'Total working repetitions'}</small>${chart(strength,metric==='weight'?'kg':metric==='volume'?'kg × reps':'reps')}</section><section data-panel="1"><h3>Time by day</h3>${chart(daily(cc,c=>c.minutes),'min')}</section><section data-panel="1"><h3>Distance by day</h3>${chart(daily(cc.filter(c=>c.km>0),c=>c.km),'km')}</section><section data-panel="2"><h3>Body weight</h3>${db.goalWeight?`<p class="muted">Goal · ${esc(db.goalWeight)} kg</p>`:''}<div class="row"><input id="bw" aria-label="Body weight in kg" type="number" step="0.1" inputmode="decimal" placeholder="kg"><button onclick="let w=+$('#bw').value;if(w>0){db.body=db.body.filter(b=>b.date!==today());db.body.push({date:today(),w});save();render()}else{alert('Enter a weight above zero.')}">Log today</button></div>${chart(bw,'kg')}</section>`};
+progress=function(){let cutoff=reportWeek||shift(today(),-range+1),within=d=>d>=cutoff&&d<=today()&&(!reportWeek||d<=shift(reportWeek,6)),ss=db.sessions.filter(s=>within(s.date)),cc=db.cardioLogs.filter(s=>within(s.date)),all=[...new Map([...db.templates.flatMap(t=>t.exercises),...db.sessions.flatMap(s=>s.exercises)].map(e=>[e.id,e])).values()];if(!all.some(e=>e.id===progressId))progressId=all[0]?.id||'';let h=hist(progressId).filter(e=>within(e.date)&&work(e).length).sort((a,b)=>a.date.localeCompare(b.date)||a.ended-b.ended),strength=h.map(e=>({d:e.date,v:metric==='volume'?work(e).reduce((n,l)=>n+l.w*l.r,0):metric==='reps'?work(e).reduce((n,l)=>n+l.r,0):Math.max(...work(e).map(l=>l.w))})),daily=(a,fn)=>Object.entries(a.reduce((o,r)=>(o[r.date]=(o[r.date]||0)+fn(r),o),{})).sort().map(([d,v])=>({d,v})),bw=db.body.filter(b=>within(b.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(b=>({d:b.date,v:b.w}));$('#main').innerHTML=`<h2>Progress</h2>${reportWeek?`<button class="period" onclick="reportWeek=null;render()">${formatDay(reportWeek)} – ${formatDay(shift(reportWeek,6))} · Clear ×</button>`:''}<div class="seg">${[7,30,90,365].map(n=>`<button class="${!reportWeek&&range===n?'chosen':''}" onclick="reportWeek=null;range=${n};render()">${n===365?'1Y':n+'D'}</button>`).join('')}</div><div class="metricgrid"><section><small>Workouts</small><div class="metric">${ss.length}</div></section><section><small>Sets</small><div class="metric">${ss.reduce((n,s)=>n+s.exercises.reduce((m,e)=>m+work(e).length,0),0)}</div></section><section><small>Cardio</small><div class="metric timeMetric">${durationText(cc.reduce((n,c)=>n+Number(c.minutes),0))}</div></section><section><small>Distance (km)</small><div class="metric">${Number(cc.reduce((n,c)=>n+Number(c.km||0),0).toFixed(2))}</div></section></div><section data-panel="0"><h3>Strength</h3><label>Exercise</label><select onchange="progressId=this.value;render()">${all.map(e=>`<option value="${esc(e.id)}" ${e.id===progressId?'selected':''}>${esc(e.name)}</option>`).join('')}</select><div class="seg">${['weight','reps','volume'].map(m=>`<button class="${metric===m?'chosen':''}" onclick="metric='${m}';render()">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div><small>${metric==='weight'?'Heaviest completed working set (assistance for assisted exercises)':metric==='volume'?'Recorded load × reps; dumbbell load per hand':'Total working repetitions'}</small>${chart(strength,metric==='weight'?'kg':metric==='volume'?'kg × reps':'reps')}</section><section data-panel="1"><h3>Time by day</h3>${cardioBars(daily(cc.filter(c=>c.minutes>0),c=>Number(c.minutes)),'min')}</section><section data-panel="1"><h3>Distance by day</h3>${cardioBars(daily(cc.filter(c=>c.km>0),c=>Number(c.km)),'km')}</section><section data-panel="2"><h3>Body weight</h3>${db.goalWeight?`<p class="muted">Goal · ${esc(db.goalWeight)} kg</p>`:''}<div class="row"><input id="bw" aria-label="Body weight in kg" type="number" step="0.1" inputmode="decimal" placeholder="kg"><button onclick="let w=+$('#bw').value;if(w>0){db.body=db.body.filter(b=>b.date!==today());db.body.push({date:today(),w});save();render()}else{alert('Enter a weight above zero.')}">Log today</button></div>${chart(bw,'kg')}</section>`};
 
 
 const baseSettings=settings;settings=function(){baseSettings();$('#main').insertAdjacentHTML('afterbegin',`<section><h3>Appearance</h3><div class="seg">${['system','light','dark'].map(t=>`<button class="${(localStorage.getItem('lift-theme')||'system')===t?'chosen':''}" onclick="setTheme('${t}')">${t}</button>`).join('')}</div></section>`)};function setTheme(t){localStorage.setItem('lift-theme',t);document.documentElement.dataset.theme=t;updateBar();render()}document.documentElement.dataset.theme=localStorage.getItem('lift-theme')||'system';
-const baseWorkout=workout;workout=function(){baseWorkout();let s=db.drafts[active];if(!s)return;let all=s.exercises.flatMap(e=>e.logs.filter(l=>!l.warm)),n=all.filter(l=>l.done).length;$('#main').insertAdjacentHTML('afterbegin',`<section class="work-summary"><button onclick="nav('Schedule')">Minimise</button><h3>${n} / ${all.length} sets</h3><button class="primary" onclick="finish()">Finish</button><progress max="${all.length||1}" value="${n}"></progress></section>`)};
+const baseWorkout=workout;workout=function(){baseWorkout();let s=db.drafts[active];if(!s)return;$('#main h2')?.insertAdjacentHTML('afterend',`<details class="gymTime"><summary>Workout duration · ${s.manualMinutes?durationText(s.manualMinutes,true):'Automatic'}</summary><small>Leave blank to use elapsed time.</small>${durationFields(s.manualMinutes,true)}</details>`);let all=s.exercises.flatMap(e=>e.logs.filter(l=>!l.warm)),n=all.filter(l=>l.done).length;$('#main').insertAdjacentHTML('afterbegin',`<section class="work-summary"><button onclick="nav('Schedule')">Minimise</button><h3>${n} / ${all.length} sets</h3><button class="primary" onclick="finish()">Finish</button><progress max="${all.length||1}" value="${n}"></progress></section>`)};
 const baseLog=log;log=function(i,j,k,v){baseLog(i,j,k,v);let s=db.drafts[active],el=$('.work-summary');if(s&&el){let a=s.exercises.flatMap(e=>e.logs.filter(l=>!l.warm)),n=a.filter(l=>l.done).length;el.querySelector('h3').textContent=`${n} / ${a.length} sets`;el.querySelector('progress').value=n}};
 
 
@@ -69,7 +69,7 @@ function sessionRow(key,p,gym){
  const record=draft||entry||p;
  const status=draft?(gym?'In progress':'Draft'):entry?'Completed':gym?'Strength':p.interval?'Intervals':cardioGroup(p)==='incline'?'Treadmill':/walk/i.test(p.name)?'Walking':'Cardio';
  const detail=gym?record.exercises.length+' exercises · '+record.exercises.reduce((n,e)=>n+e.sets,0)+' sets':
- (draft?.minutes||entry?.minutes||p.minutes)+' min'+(entry?.km?' · '+entry.km+' km':'');
+ durationText(draft?.minutes??entry?.minutes??p.minutes,true)+(entry?.km?' · '+entry.km+' km':'');
  const [j,w,r]=Training.levels[record.level??0]||Training.levels[0];
  const more=gym?record.exercises.map(e=>`<li>${esc(e.name)} <small>${e.sets} × ${e.min}–${e.max}</small></li>`).join(''):'';
  const type=sport(record,gym);
@@ -116,12 +116,12 @@ function upcomingWidget(){
  const d=shift(today(),i),next=dayItems(d).find(o=>!keys.has(o.key)||db.drafts[o.key]||db.cardioDrafts[o.key]);
  if(!next)continue;
  const {p,key,gym}=next, draft=gym?db.drafts[key]:db.cardioDrafts[key];
- return `<button class="wide nextup" onclick="openDay('${d}')"><span class="badge">${glyph(sport(p,gym))}</span><span><small>${draft?'Resume':i===0?'Today':i===1?'Tomorrow':formatDay(d,{weekday:'short',day:'numeric',month:'short'})}</small>${esc(p.name)}<small>${gym?p.exercises.length+' exercises':p.minutes+' min'}</small></span>${glyph('next')}</button>`
+ return `<button class="wide nextup" onclick="openDay('${d}')"><span class="badge">${glyph(sport(p,gym))}</span><span><small>${draft?'Resume':i===0?'Today':i===1?'Tomorrow':formatDay(d,{weekday:'short',day:'numeric',month:'short'})}</small>${esc(p.name)}<small>${gym?p.exercises.length+' exercises':durationText(p.minutes)}</small></span>${glyph('next')}</button>`
  }
  return '<button class="option" onclick="nav(&quot;Schedule&quot;)">View your plan</button>'
 }
 function openDay(d){tab='Schedule';selectDay(d)}
-function viewMetric(i){reportWeek=i===2?null:shift(today(),-((date(today()).getDay()+6)%7)+weekOffset*7);range=30;nav('Progress');if(i!==1)requestAnimationFrame(()=>document.getElementById('trend-'+i)?.scrollIntoView({block:'start'}))}
+function viewMetric(i){setTrend(i,true);reportWeek=i===2?null:shift(today(),-((date(today()).getDay()+6)%7)+weekOffset*7);range=30;nav('Progress');if(i!==1)requestAnimationFrame(()=>document.getElementById('trend-'+i)?.scrollIntoView({block:'start'}))}
 function dashboard(){
 
  const start=shift(today(),-((date(today()).getDay()+6)%7)+weekOffset*7);
@@ -154,10 +154,16 @@ function dashboard(){
  if(k==='summary')return a.size==='f'?summary:tile('This week',w.done+'/'+w.scheduled,'','Planned sessions',1,'check').replace('This week',weekOffset?'Week in review':'This week');
  if(k==='plan')return upcomingWidget();
  if(k==='recent')return first?`<button class="wide" onclick="historyFilter='All';nav('History')"><span>${esc(first.name)}<small>${formatDay(first.date)} · ${recordStats({...first,gym:!!first.exercises})}</small></span>${glyph('next')}</button>`:tile('Latest activity','None','','This week',1,'check');
+ if(k==='weighIn'){
+ const value=db.body.find(b=>b.date===today());
+ return `<button class="tile weighIn" onclick="quickWeight()"><span>${glyph('plus')}Log weight</span><strong>${value?esc(value.w)+' kg':'Add'}</strong><small>${value?'Edit today’s entry':'Today'}</small></button>`
+ }
  if(k==='weight')return tile('Body weight',last?esc(last.w):'Log',last?'kg':'',last?formatDay(last.date):'No entries yet',2,'controls');
  const stats={
  minutes:[w.minutes,'min',w.cardio.length===1?'1 activity':w.cardio.length+' activities',1,'run'],km:[w.km,'km','Logged distance',1,'walk'],gym:[w.gym.length,'','Workouts',0,'lift'],sets:[w.sets,'','Excludes warm-ups',0,'check'],active:[w.active,'days','Active this week',1,'check'],sessions:[w.all.length,'','All activities',1,'run']};
- const [n,u,h,id,g]=stats[k];return tile(boardKinds[k],Number(n.toFixed(2)),u,delta(n,k==='gym'?prior.gym.length:k==='sessions'?prior.all.length:prior[k],u)||h,id,g);
+ const [n,u,h,id,g]=stats[k];
+ if(k==='minutes')return tile('Cardio',durationText(n),'',prior.minutes&&Math.abs(n-prior.minutes)>=1?(n>prior.minutes?'+':'−')+durationText(Math.abs(n-prior.minutes))+' vs prior week':h,id,g);
+ return tile(boardKinds[k],Number(n.toFixed(2)),u,delta(n,k==='gym'?prior.gym.length:k==='sessions'?prior.all.length:prior[k],u)||h,id,g);
  }
  if(boardDraft)return layoutEditor(content);
  const sections=readBoard();
@@ -166,7 +172,7 @@ function dashboard(){
  return cards?`${s.title?`<h3 class="boardtitle">${esc(s.title)}</h3>`:''}<div class="boardgrid">${cards}</div>`:''
  }).join('')||'<button class="option" onclick="widgetMenu()">Customise dashboard</button>');
 }
-const boardKinds={graph:'Custom graph',summary:'Weekly summary',plan:'Next session',minutes:'Cardio',km:'Distance',gym:'Strength',sets:'Working sets',weight:'Body weight',active:'Active days',sessions:'Sessions',recent:'Latest activity'};
+const boardKinds={graph:'Custom graph',weighIn:'Log weight',summary:'Weekly summary',plan:'Next session',minutes:'Cardio',km:'Distance',gym:'Strength',sets:'Working sets',weight:'Body weight',active:'Active days',sessions:'Sessions',recent:'Latest activity'};
 const dims={q:'¼ · Quarter',h:'½ · Horizontal',v:'½ · Vertical',f:'Full size'};
 const boardKey='lift-dashboard-13';
 let boardDraft=null;
@@ -259,7 +265,7 @@ function plotData(a,start){
  }
  for(const c of db.cardioLogs){
  const r=row(c.date);if(!r)continue;
- r.sessions=(r.sessions||0)+1;r.minutes=(r.minutes||0)+Number(c.minutes);
+ r.sessions=(r.sessions||0)+1;if(c.minutes>0)r.minutes=(r.minutes||0)+Number(c.minutes);
  if(c.km>0){r.km=(r.km||0)+Number(c.km);r.timed=(r.timed||0)+Number(c.minutes);r.pace=r.timed/r.km}
  if(c.rpe>0){r.total=(r.total||0)+Number(c.rpe);r.count=(r.count||0)+1;r.effort=r.total/r.count}
  }
@@ -287,7 +293,7 @@ function plotSVG(points,width,height,scatter=false){
 }
 function graphCard(a,start,i,j){
  const {points,scatter}=plotData(a,start),last=points.at(-1),wide=['h','f'].includes(a.size);
- return `<button class="graphcard" onclick="showPlot(${i},${j})"><b>${esc(cardName(a))}</b><small>${periods[a.period]}${last?' · '+numPlot(last.y)+unitLabel(a.y):''}</small>${axisPlot(a,points,wide?300:120,['f','v'].includes(a.size)?160:48,scatter)}</button>`
+ return `<button class="graphcard" onclick="showPlot(${i},${j})"><b>${esc(cardName(a))}</b><small>${periods[a.period]}${last?' · '+(a.y==='minutes'?durationText(last.y):numPlot(last.y)+unitLabel(a.y)):''}</small>${axisPlot(a,points,wide?300:120,['f','v'].includes(a.size)?160:48,scatter)}</button>`
 }
 function showPlot(i,j){
  const a=readBoard()[i].items[j],{points,scatter,label}=plotData(a,boardMonday());
@@ -315,7 +321,8 @@ function unitLabel(k){
  return ({weight:' kg',load:' kg',km:' km',minutes:' min',pace:' min/km'})[k]||''
 }
 function axisPlot(a,points,width,height,scatter){
- if(!points.length)return plotSVG(points,width,height,scatter)
+ if(!points.length)return plotSVG(points,width,height,scatter);
+ if(a.x==='date'&&['km','minutes'].includes(a.y))return widgetBars(a,points,width,height);
  const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
  const low=Math.min(...ys),high=Math.max(...ys),first=Math.min(...xs),last=Math.max(...xs);
  const tall=height>=140,compact=width<150;
@@ -382,4 +389,36 @@ if(typeof customElements!=='undefined'&&!customElements.get('date-ticks')){
  })
  }
  })
+}
+
+function quickWeight(){
+ const old=db.body.find(b=>b.date===today());
+ modal(`<h2>Log weight</h2><p class="muted">Today · ${formatDay(today())}</p><label>Body weight (kg)<input id="quickKg" type="number" min="0" step="any" inputmode="decimal" value="${esc(old?.w??'')}" placeholder="kg"></label><div class="row savebar"><button class="primary" onclick="saveQuickWeight()">${old?'Update today’s weight':'Save weight'}</button><button onclick="closeModal()">Cancel</button></div>`);
+ const input=$('#quickKg');input.focus();input.select();
+ input.onkeydown=e=>{if(e.key==='Enter')saveQuickWeight()}
+}
+function saveQuickWeight(){
+ const w=Number($('#quickKg').value);
+ if(!Number.isFinite(w)||w<=0)return alert('Enter a weight above zero.');
+ db.body=db.body.filter(b=>b.date!==today());db.body.push({date:today(),w});
+ save();closeModal();render()
+}
+function cardioBars(rows,unit){
+ rows=rows.filter(r=>r.v>0);
+ if(!rows.length)return '<div class="empty">No activity logged.</div>';
+ const peak=Math.max(...rows.map(r=>r.v)),pitch=274/rows.length,bw=Math.min(36,pitch*.71);
+ const value=v=>unit==='min'?durationText(v,true):numPlot(v)+' km';
+ const label=v=>unit==='min'?durationText(v):numPlot(v);
+ return `<div class="chart cardioBars"><svg viewBox="0 0 330 160" role="img" aria-label="Daily totals for ${rows.length} logged days">
+ ${[0,.5,1].map(t=>`<path d="M46 ${130-t*110}H320"/><text x="0" y="${133-t*110}">${label(peak*t)}</text>`).join('')}
+ ${rows.map((r,i)=>{const x=46+(i+.5)*pitch,h=110*r.v/peak;return `<rect data-bar cx="${x}" x="${x-bw/2}" y="${130-h}" width="${bw}" height="${h}" rx="${Math.min(4,bw/5,h/5)}"><title>${formatDay(r.d)} · ${value(r.v)}</title></rect>`}).join('')}
+ ${rows.map((r,i)=>i===0||i===rows.length-1||rows.length<=5||i%Math.ceil(rows.length/5)===0&&rows.length-1-i>=Math.ceil(rows.length/6)?`<text x="${46+(i+.5)*pitch}" y="151" text-anchor="${rows.length>5&&!i?'start':rows.length>5&&i===rows.length-1?'end':'middle'}">${formatDay(r.d)}</text>`:'').join('')}
+ </svg><details><summary>View data (${unit})</summary><table>${rows.slice().reverse().map(r=>`<tr><td>${esc(r.d)}</td><td>${value(r.v)}</td></tr>`).join('')}</table></details></div>`
+}
+function widgetBars(a,points,width,height){
+ const peak=Math.max(...points.map(p=>p.y)),pitch=width/points.length,bw=Math.min(30,pitch*.72);
+ const label=v=>a.y==='minutes'?durationText(v):numPlot(v);
+ const dateLabel=p=>formatDay(p.d,{day:'numeric',month:'short',...(points[0].d.slice(0,4)!==points.at(-1).d.slice(0,4)?{year:'2-digit'}:{})});
+ const ticks=points.length===1?[0]:width<150?[0,points.length-1]:Array.from({length:Math.min(points.length,4)},(_,i)=>Math.round(i*(points.length-1)/(Math.min(points.length,4)-1)));
+ return `<span class="axisFrame"><span class="yLabels"><span>${label(peak)}</span><span>0</span></span><svg class="boardplot" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${points.map((p,i)=>{const h=(height-5)*p.y/peak;return `<rect x="${(i+.5)*pitch-bw/2}" y="${height-h}" width="${bw}" height="${h}" rx="${Math.min(bw*.18,h*.2,3)}" fill="currentColor"/>`}).join('')}</svg><span class="xLabels barDates ${points.length===1?'centred':''}">${ticks.map(i=>'<span>'+dateLabel(points[i])+'</span>').join('')}</span></span>`
 }

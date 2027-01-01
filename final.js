@@ -25,15 +25,15 @@ historyView=function(){
  }).join('');
  $('#main').innerHTML=`<h2>History</h2><div class="seg panels">${['All','Strength','Cardio'].map(f=>`<button class="${historyFilter===f?'chosen':''}" onclick="historyFilter='${f}';render()">${f}</button>`).join('')}</div><div class="timeline">${list||`<p class="empty">${historyFilter==='All'?'Completed sessions will appear here.':'No '+historyFilter.toLowerCase()+' sessions logged yet.'}</p>`}</div>`
 };
-function recordStats(r){
- return r.gym?r.exercises.reduce((n,e)=>n+work(e).length,0)+' sets · '+Math.round((r.ended-r.started)/60000)+' min':
- [r.minutes+' min',r.km?r.km+' km':'',r.rpe?'Effort '+r.rpe+'/10':''].filter(Boolean).map(esc).join(' · ')
+function recordStats(r,exact=false){
+ return r.gym?r.exercises.reduce((n,e)=>n+work(e).length,0)+' sets · '+durationText(r.manualMinutes||(r.ended-r.started)/60000,exact):
+ [durationText(r.minutes,exact),r.km?r.km+' km':'',r.rpe?'Effort '+r.rpe+'/10':''].filter(Boolean).map(esc).join(' · ')
 }
 function openRecord(i){
  const r=historyRows[i];
  const body=r.gym?r.exercises.map(e=>`<p><b>${esc(e.name)}</b><br>${work(e).map(l=>l.w+' kg × '+l.r).join(', ')||'No sets logged'}<br><small>${esc(e.notes)}</small></p>`).join(''):
  [r.grade!=null?'Incline '+r.grade+'%':'',r.speed!=null?r.speed+' km/h':'',r.interval?'Level '+(1+(r.level||0)):'',r.complete?'Completed as planned':'',r.pain?'Pain or unusual symptoms':'',r.recovery==='poor'?'Poor recovery':'',r.notes].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('');
- modal(`<small>${formatDay(r.date,{day:'numeric',month:'long',year:'numeric'})}</small><h2>${esc(r.name)}</h2><p>${recordStats(r)}</p>${body}<div class="row savebar"><button class="primary" onclick="editRecord(${i})">Edit log</button><button class="danger" onclick="removeRecord(${i})">Delete</button></div>`)
+ modal(`<small>${formatDay(r.date,{day:'numeric',month:'long',year:'numeric'})}</small><h2>${esc(r.name)}</h2><p>${recordStats(r,true)}</p>${body}<div class="row savebar"><button class="primary" onclick="editRecord(${i})">Edit log</button><button class="danger" onclick="removeRecord(${i})">Delete</button></div>`)
 }
 function editRecord(i){
  const r=historyRows[i];closeModal();
@@ -45,6 +45,7 @@ function removeRecord(i){
  const k=r.gym?'sessions':'cardioLogs';db[k]=db[k].filter(x=>x.key!==r.key);save();closeModal();render()
 }
 
+function setTrend(i,open){localStorage.setItem('lift-trend-'+i,open?'1':'0')}
 const prevProgress6=progress;progress=function(){
  prevProgress6();let records=new Map();for(let s of db.sessions.filter(s=>s.date<=today()))for(let e of s.exercises){if(e.name.toLowerCase().includes('assisted'))continue;for(let l of work(e)){if(!records.has(e.id)||l.w>records.get(e.id).w)records.set(e.id,{name:e.name,w:l.w,date:s.date})}}let bw=db.body.filter(b=>b.date<=today()).sort((a,b)=>a.date.localeCompare(b.date));$('#main').insertAdjacentHTML('beforeend',`<section data-panel="0"><h3>All-time records</h3>${[...records.values()].map(r=>`<p>${esc(r.name)} <strong>${r.w} kg</strong><small> · ${r.date}</small></p>`).join('')||'<p>No records yet.</p>'}</section><section data-panel="2"><h3>Seven-day weight average</h3>${chart(bw.map(b=>{let a=bw.filter(x=>x.date>=shift(b.date,-6)&&x.date<=b.date);return {d:b.date,v:a.reduce((n,x)=>n+x.w,0)/a.length}}).filter(b=>b.d>=(reportWeek||shift(today(),-range+1))&&(!reportWeek||b.d<=shift(reportWeek,6))),'kg')}</section>`);let groups=[...$('#main').querySelectorAll(':scope > section')];
  if(!groups.length)return;
@@ -61,10 +62,16 @@ const prevProgress6=progress;progress=function(){
  cardio.filter(g=>g!==cardio[0]&&!charts.includes(g)).forEach(g=>g.remove());
  for(const i of [1,0,2]){
    const list=panels(i).filter(g=>g.parentNode===main);
-   list[0].id='trend-'+i;
-   main.append(...list);
+   const section=document.createElement('details');
+   section.className='trendGroup';section.id='trend-'+i;
+   section.open=localStorage.getItem('lift-trend-'+i)!=='0';
+   section.innerHTML=`<summary>${['Strength','Cardio','Weight'][i]}${glyph('down')}</summary>`;
+   const title=list[0].querySelector('h3');
+   if(i!==1||!charts.length)title?.remove();
+   section.ontoggle=()=>{if(section.isConnected)setTrend(i,section.open)};
+   section.append(...list);main.append(section);
  }
- document.querySelectorAll('.chart').forEach(c=>{let svg=c.querySelector('svg');if(!svg)return;let output=document.createElement('p');output.className='chart-readout';output.textContent=svg.querySelector('circle:last-of-type title')?.textContent||'';c.prepend(output);svg.querySelectorAll('circle').forEach(dot=>{dot.setAttribute('tabindex','0');dot.setAttribute('r','4');let show=()=>output.textContent=dot.querySelector('title')?.textContent||'';dot.addEventListener('click',show);dot.addEventListener('focus',show)})})};
+ document.querySelectorAll('.chart').forEach(c=>{let svg=c.querySelector('svg');if(!svg)return;let output=document.createElement('p');output.className='chart-readout';output.textContent=svg.querySelector('circle:last-of-type title,rect:last-of-type title')?.textContent||'';c.prepend(output);svg.querySelectorAll('circle,rect[data-bar]').forEach(dot=>{dot.setAttribute('tabindex','0');if(dot.tagName==='circle')dot.setAttribute('r','4');let show=()=>output.textContent=dot.querySelector('title')?.textContent||'';dot.addEventListener('click',show);dot.addEventListener('focus',show)})})};
 const openedPrefs=new Set();const settings6=settings;settings=function(){settings6();$('#main h2')?.remove();$('#main').insertAdjacentHTML('afterbegin',`<section class="plan"><h3>Strength plan</h3>${db.templates.map(t=>`<p>${esc(t.name)} <button onclick="editTemplate('${t.id}')">Edit</button></p>`).join('')}<button onclick="newWorkout(today())">Create workout</button> <button onclick="onboarding()">Training setup</button></section>`);$("#main").insertAdjacentHTML("afterbegin","<h2>Settings</h2>");
  const map={'Strength plan':['lift',1],'Cardio schedule':['run',2],'Cardio progression':['controls',3],'Appearance':['theme',4],'Backup':['backup',5]};
  const blocks=[...$('#main').querySelectorAll('section')];
@@ -75,7 +82,7 @@ const openedPrefs=new Set();const settings6=settings;settings=function(){setting
  group.innerHTML=`<summary>${glyph(icon)}<span>${title.textContent}</span>${glyph('down')}</summary>`;
  title.remove();block.before(group);group.append(block)
  }
- $('#main').insertAdjacentHTML('beforeend','<small class="buildnum">Lift Log · v19</small>');
+ $('#main').insertAdjacentHTML('beforeend','<small class="buildnum">Lift Log · v20</small>');
  };function editTemplate(id){let t=db.templates.find(t=>t.id===id);editing={key:t.anchor+'|'+id,t:structuredClone(t),template:true};editForm()}
 function onboarding(){modal('<h2>Training setup</h2><p>Your goal appears under Body weight in Progress.</p><label>Goal weight (kg)</label><input id="goalWeight" type="number" min="1" value="'+esc(db.goalWeight||75)+'"><label>Training focus</label><select id="focus"><option>Strength and fitness</option><option>Strength</option><option>Running</option></select><button class="primary" onclick="db.goalWeight=+$(\'#goalWeight\').value;db.focus=$(\'#focus\').value;db.onboarded=true;save();closeModal();render()">Save preferences</button>');if(db.focus)$('#focus').value=db.focus}
 render();

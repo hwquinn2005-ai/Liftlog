@@ -246,7 +246,7 @@ function installLiftMotion(){
  }
  root.addEventListener('pointerdown',e=>{
  const svg=e.target.closest('.chart svg');if(!svg||!e.isPrimary)return;
- const dots=nodes('circle',svg),readout=svg.parentElement.querySelector('.chart-readout');
+ const dots=nodes('circle,rect[data-bar]',svg),readout=svg.parentElement.querySelector('.chart-readout');
  if(!dots.length||!readout)return;
  scrub={id:e.pointerId,dots,svg,readout};svg.setPointerCapture(e.pointerId);readPoint(e)
  });
